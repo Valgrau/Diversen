@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Leningcalculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#ededea);--mute:light-dark(#5c5c58,#a3a39e);--plane:light-dark(#d8d8d4,#2c2c2a);--panel:light-dark(#f1f1ee,#232321);--rule:light-dark(#cfcfca,#3a3a37);--acc:#ffe600;--accInk:#111;--main:light-dark(#111111,#ededea)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;letter-spacing:-.02em;font-weight:700;margin:0 0 6px}
+.lede{color:var(--mute);margin:0 0 28px;max-width:60ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+@media(min-width:880px){.grid{grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:40px}}
+.panel{background:var(--panel);border:1px solid var(--rule);padding:22px;align-self:start}
+.ctl{margin-bottom:26px}
+.ctl:last-of-type{margin-bottom:8px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:10px}
+.row label{font-weight:500}
+.num{display:flex;align-items:center;gap:6px;border:1px solid var(--rule);background:var(--bg);padding:4px 10px}
+.num input{width:7.5ch;border:0;background:transparent;color:var(--ink);font:500 16px "Hanken Grotesk",sans-serif;text-align:right;font-variant-numeric:tabular-nums;outline:none}
+.num span{color:var(--mute);white-space:nowrap}
+.num:focus-within{outline:2px solid var(--ink);outline-offset:1px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:0;cursor:pointer;--p:50%}
+input[type=range]::-webkit-slider-runnable-track{height:6px;background:linear-gradient(to right,var(--main) var(--p),var(--plane) var(--p))}
+input[type=range]::-moz-range-track{height:6px;background:linear-gradient(to right,var(--main) var(--p),var(--plane) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;background:var(--acc);border:2px solid #111;border-radius:50%}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;background:var(--acc);border:2px solid #111;border-radius:50%}
+input[type=range]:focus-visible::-webkit-slider-thumb{outline:3px solid var(--ink);outline-offset:2px}
+.ends{display:flex;justify-content:space-between;color:var(--mute);font-size:13px;margin-top:-6px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--ink)}
+.seg button{font:500 15px "Hanken Grotesk",sans-serif;padding:10px 6px;min-height:44px;background:transparent;color:var(--ink);border:0;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:hover:not([aria-pressed=true]){background:var(--plane)}
+.sub{font-size:13px;color:var(--mute);margin:8px 0 0}
+select{font:16px "Hanken Grotesk",sans-serif;width:100%;padding:9px 10px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);min-height:44px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.presets button,.reset{font:500 14px "Hanken Grotesk",sans-serif;padding:8px 12px;min-height:40px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+.presets button:hover,.reset:hover{border-color:var(--ink)}
+.result{position:sticky;top:env(safe-area-inset-top,0px);z-index:2;background:var(--bg);padding-block:4px 14px;border-bottom:1px solid var(--rule)}
+.big{font-size:clamp(44px,7vw,76px);font-weight:700;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.biglab{color:var(--mute);font-size:15px;margin-bottom:6px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:16px;margin:22px 0}
+.fig-n{font-size:24px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fig-l{font-size:14px;color:var(--mute)}
+.split{display:flex;height:34px;border:1px solid var(--ink)}
+.split div{display:flex;align-items:center;padding:0 10px;font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;transition:width .25s}
+.split .p{background:var(--main);color:var(--bg)}
+.split .i{background:var(--acc);color:var(--accInk)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin:10px 0 0}
+.legend i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px;border:1px solid var(--ink)}
+h2{font-size:22px;letter-spacing:-.01em;margin:30px 0 4px;line-height:1.2}
+.chart{position:relative;height:300px;margin-top:8px}
+.chart svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px "Hanken Grotesk",sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+details{margin-top:28px;border-top:1px solid var(--rule);padding-top:14px}
+summary{cursor:pointer;font-weight:500;min-height:32px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px;margin-top:10px}
+th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--rule);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin-top:22px;max-width:70ch}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.panel{padding:16px}}
+@media(prefers-reduced-motion:reduce){.split div{transition:none}}
+</style>
+</head>
+<body>
+
+<div class="band"><div class="wrap">
+  <h1>Leningcalculator</h1>
+  <p class="lede">Schuif aan bedrag, rente en looptijd en zie meteen je maandlast, de totale rente en hoe elke betaling verdeeld is.</p>
+
+  <div class="grid">
+    <form class="panel" id="f" autocomplete="off">
+      <div class="ctl">
+        <div class="row"><label for="amtR">Bedrag</label>
+          <div class="num"><span>€</span><input id="amt" inputmode="numeric" aria-label="Bedrag in euro"></div></div>
+        <input type="range" id="amtR" min="1000" max="600000" step="1000">
+        <div class="ends"><span>€ 1.000</span><span>€ 600.000</span></div>
+      </div>
+      <div class="ctl">
+        <div class="row"><label for="rateR">Rente per jaar</label>
+          <div class="num"><input id="rate" inputmode="decimal" aria-label="Rente in procent"><span>%</span></div></div>
+        <input type="range" id="rateR" min="0" max="15" step="0.05">
+        <div class="ends"><span>0%</span><span>15%</span></div>
+      </div>
+      <div class="ctl">
+        <div class="row"><label for="yrsR">Looptijd</label>
+          <div class="num"><input id="yrs" inputmode="numeric" aria-label="Looptijd in jaren"><span>jaar</span></div></div>
+        <input type="range" id="yrsR" min="1" max="40" step="1">
+        <div class="ends"><span>1 jaar</span><span>40 jaar</span></div>
+      </div>
+      <div class="ctl">
+        <div class="row"><label>Aflossing</label></div>
+        <div class="seg" role="group" aria-label="Soort aflossing">
+          <button type="button" id="mAnn" aria-pressed="true">Annuïteit</button>
+          <button type="button" id="mLin" aria-pressed="false">Lineair</button>
+        </div>
+        <p class="sub" id="modeNote"></p>
+      </div>
+      <div class="ctl">
+        <div class="row"><label for="conv">Omrekening naar maandrente</label></div>
+        <select id="conv">
+          <option value="eff">Effectief: (1+j)^(1/12) − 1 (gebruikelijk in België)</option>
+          <option value="nom">Nominaal: j ÷ 12 (gebruikelijk in Nederland)</option>
+        </select>
+        <p class="sub" id="mr"></p>
+      </div>
+      <div class="presets" aria-label="Voorbeelden">
+        <button type="button" data-p="250000,3.2,25">Woning</button>
+        <button type="button" data-p="25000,5.9,5">Auto</button>
+        <button type="button" data-p="40000,4.5,10">Verbouwing</button>
+        <button type="button" class="reset" id="reset">Herstel</button>
+      </div>
+    </form>
+
+    <section aria-live="polite">
+      <div class="result">
+        <div class="biglab" id="bigLab">Maandlast</div>
+        <div class="big" id="big">–</div>
+      </div>
+      <div class="figs">
+        <div><div class="fig-n" id="fTot">–</div><div class="fig-l">Totaal terug te betalen</div></div>
+        <div><div class="fig-n" id="fInt">–</div><div class="fig-l">Totale rente</div></div>
+        <div><div class="fig-n" id="fN">–</div><div class="fig-l">Aantal maandbetalingen</div></div>
+      </div>
+      <div class="split" aria-hidden="true"><div class="p" id="sP"></div><div class="i" id="sI"></div></div>
+      <div class="legend"><span><i style="background:var(--main)"></i>Aflossing (kapitaal)</span><span><i style="background:var(--acc)"></i>Rente</span></div>
+
+      <h2 id="cTitle">Wat je per jaar betaalt</h2>
+      <div class="chart" id="chart"><svg id="svg" role="img" aria-label="Aflossing en rente per jaar"></svg></div>
+
+      <details>
+        <summary>Aflossingstabel per jaar</summary>
+        <div class="scroll"><table>
+          <thead><tr><th>Jaar</th><th>Betaald</th><th>Aflossing</th><th>Rente</th><th>Restschuld</th></tr></thead>
+          <tbody id="tb"></tbody>
+        </table></div>
+      </details>
+      <p class="note">Indicatieve berekening met vaste rente en maandelijkse betalingen. Kosten zoals dossierkosten, notaris, verzekeringen of een gewijzigde rente na een herzieningsperiode zijn niet meegerekend.</p>
+    </section>
+  </div>
+</div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const DEF={amt:250000,rate:3.2,yrs:25,mode:'ann',conv:'eff'};
+let st={...DEF};
+try{const s=JSON.parse(localStorage.getItem('lening')||'null');if(s)st={...st,...s}}catch(e){}
+
+const eur=(v,d=0)=>'€ '+v.toLocaleString('nl-BE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct=v=>v.toLocaleString('nl-BE',{maximumFractionDigits:4})+'%';
+const parse=s=>parseFloat(String(s).replace(/\s|€|\./g,'').replace(',','.'));
+
+function schedule(){
+  const L=st.amt,n=Math.round(st.yrs*12),j=st.rate/100;
+  const r=st.conv==='eff'?Math.pow(1+j,1/12)-1:j/12;
+  const ann=r===0?L/n:L*r/(1-Math.pow(1+r,-n));
+  let bal=L;const years=[];let first=0,last=0;
+  for(let m=1;m<=n;m++){
+    const int=bal*r;
+    let prin=st.mode==='ann'?ann-int:L/n;
+    if(m===n)prin=bal;
+    bal=Math.max(0,bal-prin);
+    const pay=prin+int;
+    if(m===1)first=pay;
+    last=pay;
+    const y=Math.ceil(m/12)-1;
+    years[y]=years[y]||{p:0,i:0,bal:0};
+    years[y].p+=prin;years[y].i+=int;years[y].bal=bal;
+  }
+  const totI=years.reduce((a,y)=>a+y.i,0);
+  return {L,n,r,ann,first,last,years,totI,tot:L+totI};
+}
+
+function sync(){
+  [['amt',0],['rate',2],['yrs',0]].forEach(([k,d])=>{
+    const r=$(k+'R');r.value=st[k];
+    r.style.setProperty('--p',((st[k]-r.min)/(r.max-r.min)*100)+'%');
+    if(document.activeElement!==$(k))$(k).value=st[k].toLocaleString('nl-BE',{minimumFractionDigits:k==='rate'?2:0,maximumFractionDigits:2});
+  });
+  $('mAnn').setAttribute('aria-pressed',st.mode==='ann');
+  $('mLin').setAttribute('aria-pressed',st.mode==='lin');
+  $('conv').value=st.conv;
+}
+
+let S;
+function render(){
+  sync();
+  S=schedule();
+  if(st.mode==='ann'){
+    $('bigLab').textContent='Maandlast, elke maand gelijk';
+    $('big').textContent=eur(S.ann,2);
+    $('modeNote').textContent='Vaste maandlast. In het begin betaal je vooral rente, later vooral kapitaal.';
+  }else{
+    $('bigLab').textContent='Eerste maandlast, daalt elke maand';
+    $('big').textContent=eur(S.first,2);
+    $('modeNote').textContent='Elke maand hetzelfde kapitaal; de rente daalt mee. Laatste maand: '+eur(S.last,2)+'.';
+  }
+  $('fTot').textContent=eur(S.tot);
+  $('fInt').textContent=eur(S.totI);
+  $('fN').textContent=S.n;
+  $('mr').textContent='Maandrente: '+pct(S.r*100);
+  const ip=S.totI/S.tot*100;
+  $('sP').style.width=(100-ip)+'%';$('sI').style.width=ip+'%';
+  $('sP').textContent=ip<88?'Kapitaal '+Math.round(100-ip)+'%':'';
+  $('sI').textContent=ip>14?'Rente '+Math.round(ip)+'%':'';
+  const half=S.years.findIndex(y=>y.p>y.i);
+  $('cTitle').textContent=S.totI===0?'Wat je per jaar betaalt (zonder rente)':
+    half>0?'Pas vanaf jaar '+(half+1)+' betaal je meer kapitaal dan rente':
+    'Elk jaar gaat het grootste deel naar kapitaal';
+  $('tb').innerHTML=S.years.map((y,k)=>'<tr><td>'+(k+1)+'</td><td>'+eur(y.p+y.i)+'</td><td>'+eur(y.p)+'</td><td>'+eur(y.i)+'</td><td>'+eur(y.bal)+'</td></tr>').join('');
+  draw();
+  try{localStorage.setItem('lening',JSON.stringify(st))}catch(e){}
+}
+
+const box=$('chart'),svg=$('svg');
+function nice(v){const e=Math.pow(10,Math.floor(Math.log10(v)));const f=v/e;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*e}
+function draw(){
+  if(!S)return;
+  const W=box.clientWidth,H=box.clientHeight;if(!W)return;
+  const ml=W<520?52:66,mr=8,mt=12,mb=28;
+  const iw=W-ml-mr,ih=H-mt-mb;
+  const ys=S.years,N=ys.length;
+  const mx=Math.max(...ys.map(y=>y.p+y.i));
+  const step=nice(mx/4),top=Math.ceil(mx/step)*step||1;
+  const sc=v=>ih*v/top;
+  const bw=iw/N,gap=Math.min(bw*.22,6);
+  let o='';
+  for(let v=0;v<=top+1e-6;v+=step){
+    const y=mt+ih-sc(v);
+    o+='<line x1="'+ml+'" x2="'+(W-mr)+'" y1="'+y+'" y2="'+y+'" stroke="var(--rule)" stroke-width="1"/>';
+    const lab=v>=1000?(v/1000).toLocaleString('nl-BE',{maximumFractionDigits:1})+'k':Math.round(v);
+    o+='<text x="'+(ml-8)+'" y="'+(y+4)+'" text-anchor="end">€ '+lab+'</text>';
+  }
+  const every=N<=12?1:N<=20?(W<520?4:2):(W<520?10:5);
+  ys.forEach((y,k)=>{
+    const x=ml+k*bw+gap/2,w=Math.max(1,bw-gap);
+    const hp=sc(y.p),hi=sc(y.i);
+    o+='<rect x="'+x+'" y="'+(mt+ih-hp)+'" width="'+w+'" height="'+hp+'" fill="var(--main)"><title>Jaar '+(k+1)+': aflossing '+eur(y.p)+'</title></rect>';
+    if(hi>0)o+='<rect x="'+x+'" y="'+(mt+ih-hp-hi)+'" width="'+w+'" height="'+hi+'" fill="var(--acc)" stroke="var(--ink)" stroke-width=".75"><title>Jaar '+(k+1)+': rente '+eur(y.i)+'</title></rect>';
+    if((k+1)%every===0||k===0)o+='<text x="'+(x+w/2)+'" y="'+(H-8)+'" text-anchor="middle">'+(k+1)+'</text>';
+  });
+  o+='<line x1="'+ml+'" x2="'+(W-mr)+'" y1="'+(mt+ih)+'" y2="'+(mt+ih)+'" stroke="var(--ink)" stroke-width="1.5"/>';
+  svg.innerHTML=o;
+}
+const ro=new ResizeObserver(draw);ro.observe(box);
+
+[['amt',1000,600000],['rate',0,15],['yrs',1,40]].forEach(([k,lo,hi])=>{
+  $(k+'R').addEventListener('input',e=>{st[k]=+e.target.value;render()});
+  $(k).addEventListener('input',e=>{const v=parse(e.target.value);if(isFinite(v)&&v>=lo&&v<=hi){st[k]=k==='yrs'?Math.round(v):v;render()}});
+  $(k).addEventListener('blur',()=>sync());
+});
+$('mAnn').onclick=()=>{st.mode='ann';render()};
+$('mLin').onclick=()=>{st.mode='lin';render()};
+$('conv').onchange=e=>{st.conv=e.target.value;render()};
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const[a,r,y]=b.dataset.p.split(',').map(Number);Object.assign(st,{amt:a,rate:r,yrs:y});render()});
+$('reset').onclick=()=>{st={...DEF};render()};
+$('f').addEventListener('submit',e=>e.preventDefault());
+render();
+}
+</script>
+
+</body>
+</html>
