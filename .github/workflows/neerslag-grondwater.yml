@@ -1,0 +1,24 @@
+name: Grondwater bijwerken
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [scripts/neerslag_grondwater.py, .github/workflows/neerslag-grondwater.yml]
+permissions:
+  contents: write
+jobs:
+  bijwerken:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/neerslag_grondwater.py
+      - name: Bewaren als er iets nieuw is
+        run: |
+          git diff --quiet -- neerslag/grondwater.json && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Grondwatermetingen bijgewerkt" -- neerslag/grondwater.json
+          git pull --rebase
+          git push
