@@ -143,20 +143,21 @@ function teken(){
   gDag();gMaand();
   tekenUren();
 }
-// De laatste 12, 24 of 48 uur tot en met het laatste gemeten uur. Ontbrekende uren blijven zichtbaar als "geen meting".
+// Vandaag (zelfde meetdag als het cijfer bovenaan) of de laatste 12, 24 of 48 uur, tot en met het laatste gemeten uur. Ontbrekende uren blijven zichtbaar als "geen meting".
 let ku='48';
-try{const k=localStorage.getItem('neerslag-uren');if(['12','24','48'].includes(k))ku=k}catch(e){/* keuze niet leesbaar: 48 uur */}
+try{const k=localStorage.getItem('neerslag-uren');if(['dag','12','24','48'].includes(k))ku=k}catch(e){/* keuze niet leesbaar: 48 uur */}
 function tekenUren(){
   $('kiesuren').value=ku;
   const op=new Map(uren.map(([t,v])=>[Date.parse(t),v])),met=[...op].filter((x)=>x[1]!==null).map((x)=>x[0]);
-  if(!met.length){
+  const vandaag=wdag(new Date().toISOString()),eind=Math.max(...met),isdag=ku==='dag',begin=Date.parse(vandaag)-36e5;
+  if(!met.length||(isdag&&eind<begin)){
     $('uren_mm').textContent='—';$('urentijd').textContent='';$('uren').parentElement.querySelector('.tab').replaceChildren();
-    const p=document.createElement('p');p.className='mut';p.textContent=bezig?'Uurcijfers worden opgehaald.':'De uurcijfers verschijnen zodra er verbinding is.';$('uren').replaceChildren(p);return}
-  const n=+ku,eind=Math.max(...met),a=Array.from({length:n},(_,i)=>{const t=eind-(n-1-i)*36e5;return [t,op.get(t)??null]});
+    const p=document.createElement('p');p.className='mut';p.textContent=bezig?'Uurcijfers worden opgehaald.':met.length?'Er is nog geen meting van vandaag.':'De uurcijfers verschijnen zodra er verbinding is.';$('uren').replaceChildren(p);return}
+  const n=isdag?Math.round((eind-begin)/36e5)+1:+ku,a=Array.from({length:n},(_,i)=>{const t=eind-(n-1-i)*36e5;return [t,op.get(t)??null]});
   const dag=(t)=>new Date(t).toLocaleDateString('nl-BE',{day:'numeric',month:'long',timeZone:'Europe/Brussels'}),g=a.filter((x)=>x[1]!==null);
   $('uren_mm').textContent=nf(som(g.map((x)=>x[1])));
   $('urentijd').textContent=`van ${dag(a[0][0])} ${klok(a[0][0])} tot ${dag(eind+36e5)} ${klok(eind+36e5)}`+(g.length<n?`, ${g.length} van ${n} uren gemeten`:'');
-  balken($('uren'),a.map(([t,w])=>({v:w,lab:klok(t),tip:[w===null?'geen meting':nf(w,2)+' mm',`${dag(t)}, ${klok(t)} tot ${klok(t+36e5)}`]})),`Neerslag per uur, laatste ${n} uur`,false,1);
+  balken($('uren'),a.map(([t,w])=>({v:w,lab:klok(t),tip:[w===null?'geen meting':nf(w,2)+' mm',`${dag(t)}, ${klok(t)} tot ${klok(t+36e5)}`]})),`Neerslag per uur, ${isdag?'vandaag':`laatste ${n} uur`}`,false,1);
 }
 $('kiesuren').onchange=()=>{ku=$('kiesuren').value;try{localStorage.setItem('neerslag-uren',ku)}catch(e){/* opslag vol */}tekenUren()};
 $('knop').onclick=ververs;
