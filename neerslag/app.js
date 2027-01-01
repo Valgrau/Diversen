@@ -55,7 +55,7 @@ async function ververs(knop){
   try{
     // 60 dagen overlap, zodat ook latere correcties van Waterinfo doorkomen
     const van=iso(Date.parse([...dagen.keys()].sort().pop())-60*DAG);
-    const [d,u]=await Promise.all([haal(`&ts_id=${TS_DAG}&from=${van}`),haal(`&ts_id=${TS_UUR}&period=PT48H`)]);
+    const [d,u]=await Promise.all([haal(`&ts_id=${TS_DAG}&from=${van}`),haal(`&ts_id=${TS_UUR}&period=PT52H`)]);
     d.forEach(([t,v])=>dagen.set(wdag(t),v));uren=u;opgehaald=Date.now();fout=false;
     const eind=iso(Date.parse(HIST.start)+(HIST.v.length-61)*DAG);
     try{localStorage.setItem('neerslag-cache',JSON.stringify({dag:[...dagen].filter(([k])=>k>=eind),uur:uren,op:opgehaald}))}catch(e){/* opslag vol: volgende keer opnieuw ophalen */}
@@ -141,10 +141,24 @@ function teken(){
   const gMaand=()=>{const a=kj==='12'?m.slice(-12):m.filter((x)=>x.m.startsWith(kj));
     balken($('maanden'),a.map((x)=>({v:x.mm,gem:x.gem,zacht:!x.vol,lab:kort(+x.m.slice(5)),tip:[x.mm===null?'geen meting':nf(x.mm)+' mm',ml(x.m),...(x.gem===null?[]:[`gemiddeld ${nf(x.gem)} mm`]),...(x.vol?[]:[`${x.n} van ${x.dagen} dagen gemeten`])]})),`Neerslag per maand, ${ml(a[0].m)} tot en met ${ml(a[a.length-1].m)}`,true,5)};
   gDag();gMaand();
-  if(uren.length)balken($('uren'),uren.map(([t,w])=>{const a=Date.parse(t),d=new Date(a).toLocaleDateString('nl-BE',{day:'numeric',month:'long',timeZone:'Europe/Brussels'});
-    return {v:w,lab:klok(a),tip:[w===null?'geen meting':nf(w,2)+' mm',`${d}, ${klok(a)} tot ${klok(a+36e5)}`]}}),'Neerslag per uur, laatste 48 uur',false,1);
-  else{const p=document.createElement('p');p.className='mut';p.textContent=bezig?'Uurcijfers worden opgehaald.':'De uurcijfers verschijnen zodra er verbinding is.';$('uren').replaceChildren(p)}
+  tekenUren();
 }
+// De laatste 12, 24 of 48 uur tot en met het laatste gemeten uur. Ontbrekende uren blijven zichtbaar als "geen meting".
+let ku='48';
+try{const k=localStorage.getItem('neerslag-uren');if(['12','24','48'].includes(k))ku=k}catch(e){/* keuze niet leesbaar: 48 uur */}
+function tekenUren(){
+  $('kiesuren').value=ku;
+  const op=new Map(uren.map(([t,v])=>[Date.parse(t),v])),met=[...op].filter((x)=>x[1]!==null).map((x)=>x[0]);
+  if(!met.length){
+    $('uren_mm').textContent='—';$('urentijd').textContent='';$('uren').parentElement.querySelector('.tab').replaceChildren();
+    const p=document.createElement('p');p.className='mut';p.textContent=bezig?'Uurcijfers worden opgehaald.':'De uurcijfers verschijnen zodra er verbinding is.';$('uren').replaceChildren(p);return}
+  const n=+ku,eind=Math.max(...met),a=Array.from({length:n},(_,i)=>{const t=eind-(n-1-i)*36e5;return [t,op.get(t)??null]});
+  const dag=(t)=>new Date(t).toLocaleDateString('nl-BE',{day:'numeric',month:'long',timeZone:'Europe/Brussels'}),g=a.filter((x)=>x[1]!==null);
+  $('uren_mm').textContent=nf(som(g.map((x)=>x[1])));
+  $('urentijd').textContent=`van ${dag(a[0][0])} ${klok(a[0][0])} tot ${dag(eind+36e5)} ${klok(eind+36e5)}`+(g.length<n?`, ${g.length} van ${n} uren gemeten`:'');
+  balken($('uren'),a.map(([t,w])=>({v:w,lab:klok(t),tip:[w===null?'geen meting':nf(w,2)+' mm',`${dag(t)}, ${klok(t)} tot ${klok(t+36e5)}`]})),`Neerslag per uur, laatste ${n} uur`,false,1);
+}
+$('kiesuren').onchange=()=>{ku=$('kiesuren').value;try{localStorage.setItem('neerslag-uren',ku)}catch(e){/* opslag vol */}tekenUren()};
 $('knop').onclick=ververs;
 
 // Grondwater: [datum, peil in m TAW], put 7-0541b
