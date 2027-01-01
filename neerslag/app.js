@@ -49,9 +49,9 @@ async function haal(q){
     return j[0].data.map(([t,v])=>[t,v===null||v===''?null:Number(v)])}
   finally{clearTimeout(t)}
 }
-async function ververs(){
+async function ververs(knop){
   if(bezig)return;bezig=true;status();
-  const beekKlaar=Promise.all([haalBeek(),haalGrond()]);
+  const beekKlaar=Promise.all([haalBeek(),haalGrond()]);const extra=window.haalExtra&&window.haalExtra(!!knop);
   try{
     // 60 dagen overlap, zodat ook latere correcties van Waterinfo doorkomen
     const van=iso(Date.parse([...dagen.keys()].sort().pop())-60*DAG);
@@ -60,7 +60,7 @@ async function ververs(){
     const eind=iso(Date.parse(HIST.start)+(HIST.v.length-61)*DAG);
     try{localStorage.setItem('neerslag-cache',JSON.stringify({dag:[...dagen].filter(([k])=>k>=eind),uur:uren,op:opgehaald}))}catch(e){/* opslag vol: volgende keer opnieuw ophalen */}
   }catch(e){console.log('ophalen mislukt: '+e.message);fout=true}
-  await beekKlaar;
+  await beekKlaar;if(extra)await extra;
   bezig=false;teken();
 }
 window.ververs=ververs;
@@ -71,7 +71,7 @@ function status(){
   $('nu').textContent=nu.length?nf(som(nu.map((x)=>x[1]))):'—';
   let t=nu.length?`gemeten tot ${klok(Date.parse(nu[nu.length-1][0])+36e5)}`:bezig?'cijfers worden opgehaald':'nog geen meting van vandaag';
   if(fout&&!bezig)t='Ophalen mislukt. Controleer je internetverbinding en tik op Vernieuwen. '+(opgehaald?`Laatst bijgewerkt op ${dl(wdag(new Date(opgehaald).toISOString()))} om ${klok(opgehaald)}.`:'Je ziet de meegeleverde cijfers.');
-  $('tot').textContent=t;
+  $('tot').textContent=t;$('kortregen').textContent=nu.length?`vandaag ${$('nu').textContent} mm`:'';
 }
 
 const NS='http://www.w3.org/2000/svg';
@@ -171,7 +171,7 @@ async function haalGrond(){
 }
 function tekenGrond(){
   const [d,p]=grond[grond.length-1],mnd=d.slice(5,7),jr={};
-  $('gw').textContent=nf(MAAIVELD-p,2);
+  $('gw').textContent=nf(MAAIVELD-p,2);$('kortgrond').textContent=`${nf(MAAIVELD-p,2)} m diep`;
   $('gwdag').textContent=`gemeten op ${dl(d)}`+(gfout?'. Nieuwe metingen ophalen is niet gelukt.':'');
   for(const [e,v] of grond)if(e.slice(5,7)===mnd&&e.slice(0,4)<d.slice(0,4))(jr[e.slice(0,4)]??=[]).push(v);
   const g=Object.values(jr).map((a)=>som(a)/a.length),cm=Math.round((p-som(g)/g.length)*100);
@@ -181,17 +181,18 @@ function tekenGrond(){
   const van=`${+d.slice(0,4)-gj}${d.slice(4)}`,a=grond.filter((x)=>x[0]>=van).map(([e,v])=>({t:Date.parse(e),v:MAAIVELD-v,tip:[nf(MAAIVELD-v,2)+' m onder de grond',dl(e)]}));
   lijn($('grond'),a,`Grondwaterstand in meter onder de grond, ${a[0].tip[1]} tot en met ${dl(d)}`,{omlaag:true});
 }
-// a: {t, v, tip:[waarde, wanneer]}; opties: omlaag (as omgekeerd), drempels [[waarde, naam]], uren (tijdas in uren)
+// a: {t, v, tip:[waarde, wanneer]}; opties: omlaag (as omgekeerd), drempels [[waarde, naam]], uren (tijdas in uren), dagen (tijdas per week)
 function lijn(vak,a,label,o={}){
   const W=vak.clientWidth||320,H=230,T=12,B=24,L=42,R=8,iw=W-L-R,ih=H-T-B;
-  const lo=Math.min(...a.map((r)=>r.v)),hi=Math.max(...a.map((r)=>r.v)),st=hi-lo>1.2?.5:hi-lo>.5?.25:hi-lo>.15?.1:.05,y0=Math.floor(lo/st)*st,y1=Math.max(y0+st,Math.ceil(hi/st)*st);
+  const lo=Math.min(...a.map((r)=>r.v)),hi=Math.max(...a.map((r)=>r.v)),st=hi-lo>3?schaal(hi-lo).s:hi-lo>1.2?.5:hi-lo>.5?.25:hi-lo>.15?.1:.05,y0=Math.floor(lo/st)*st,y1=Math.max(y0+st,Math.ceil(hi/st)*st);
   const y=(m)=>T+(o.omlaag?m-y0:y1-m)/(y1-y0)*ih,t0=a[0].t,t1=a[a.length-1].t,x=(t)=>L+(t-t0)/(t1-t0)*iw;
   const s=document.createElementNS(NS,'svg');s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.setAttribute('height',H);s.setAttribute('role','img');s.setAttribute('aria-label',label);
-  for(let i=0;y0+i*st<=y1+1e-9;i++){const m=y0+i*st;el(s,'line',{x1:L,x2:W-R,y1:y(m),y2:y(m),style:'stroke:var(--line)'});el(s,'text',{x:L-6,y:y(m)+4,'text-anchor':'end'},nf(m,st===.25||st===.05?2:1))}
+  for(let i=0;y0+i*st<=y1+1e-9;i++){const m=y0+i*st;el(s,'line',{x1:L,x2:W-R,y1:y(m),y2:y(m),style:'stroke:var(--line)'});el(s,'text',{x:L-6,y:y(m)+4,'text-anchor':'end'},nf(m,st===.25||st===.05?2:st<1?1:0))}
   for(const [m,naam] of o.drempels||[])if(m>=y0&&m<=y1){el(s,'line',{x1:L,x2:W-R,y1:y(m),y2:y(m),style:'stroke:var(--fg);stroke-width:1.5;stroke-dasharray:5 4'});el(s,'text',{x:L+4,y:y(m)-5,class:'w'},naam)}
   const jaren=(t1-t0)/(365*DAG),D0=new Date(t0);
   if(o.uren){const dag=t1-t0>3*DAG,sp=dag?DAG:DAG/2;for(let u=Math.ceil((t0+36e5)/sp)*sp-36e5;u<t1;u+=sp)if(x(u)<W-20&&x(u)>L+12)el(s,'text',{x:x(u),y:H-6,'text-anchor':'middle'},dag||klok(u)==='00:00'?dl(wdag(iso2(u)),false).replace(/ (...).*/,' $1'):klok(u))}
-  else if(jaren<2)for(let k=1;k<30;k+=3){const u=Date.UTC(D0.getUTCFullYear(),D0.getUTCMonth()+k,1);if(u<t1&&x(u)<W-20){const e=iso(u);el(s,'text',{x:x(u),y:H-6,'text-anchor':'middle'},kort(+e.slice(5,7))+(e.slice(5,7)<'04'?' '+e.slice(0,4):''))}}
+  else if(o.dagen)for(let u=t0;u<=t1;u+=7*DAG){if(x(u)<W-16)el(s,'text',{x:Math.max(L+10,x(u)),y:H-6,'text-anchor':'middle'},`${+iso(u).slice(8)} ${kort(+iso(u).slice(5,7))}`)}
+  else if(jaren<2)for(let k=1;k<30;k+=jaren>1.2?6:3){const u=Date.UTC(D0.getUTCFullYear(),D0.getUTCMonth()+k,1);if(u<t1&&x(u)<W-20){const e=iso(u);el(s,'text',{x:x(u),y:H-6,'text-anchor':'middle'},kort(+e.slice(5,7))+(e.slice(5,7)<'04'?' '+e.slice(0,4):''))}}
   else{const per=jaren>8?5:1;for(let j=D0.getUTCFullYear()+1;j<=new Date(t1).getUTCFullYear();j++)if(j%per===0&&x(Date.UTC(j,0,1))<W-16)el(s,'text',{x:x(Date.UTC(j,0,1)),y:H-6,'text-anchor':'middle'},j)}
   el(s,'path',{d:a.map((r,i)=>`${i?'L':'M'}${x(r.t).toFixed(1)},${y(r.v).toFixed(1)}`).join(''),style:'fill:none;stroke:var(--s1);stroke-width:2;stroke-linejoin:round'});
   const stip=(r)=>el(s,'circle',{cx:x(r.t),cy:y(r.v),r:4,style:'fill:var(--s1);stroke:var(--card);stroke-width:2'});
@@ -225,7 +226,7 @@ async function haalBeek(){
 function tekenBeek(){
   if(!beek){$('bktijd').textContent=bfout?'Ophalen mislukt. Tik op Vernieuwen als je verbinding hebt.':'cijfers worden opgehaald';return}
   const [t,v]=beek.k[beek.k.length-1],T=Date.parse(t),oud=beek.k.find(([u])=>Date.parse(u)>=T-DAG),b=(x)=>{const e=document.createElement('b');e.textContent=x;return e};
-  $('bk').textContent=nf(v,2);
+  $('bk').textContent=nf(v,2);$('kortbeek').textContent=`${nf(v,2)} m TAW`;
   $('bktijd').textContent=`gemeten op ${dl(wdag(t),false)} om ${klok(T)}`+(bfout?'. Nieuwe cijfers ophalen is niet gelukt.':'');
   const cm=Math.round((v-oud[1])*100),w=Math.round((WAAK-v)*100);
   $('bkzin').replaceChildren(...(v>=ALARM?['Het peil staat ',b('boven de alarmdrempel'),' van 27,50 m.']:v>=WAAK?['Het peil staat ',b('boven de waakdrempel'),' van 27,00 m.']:['Het peil staat ',b(`${w} cm onder de waakdrempel`),' van 27,00 m.']),
@@ -237,7 +238,7 @@ function tekenBeek(){
 $('kiesbeek').onchange=()=>{bd=$('kiesbeek').value;tekenBeek()};
 $('kiesgrond').onchange=()=>{gj=$('kiesgrond').value;tekenGrond()};
 
-let bw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==bw){bw=innerWidth;teken();tekenGrond();tekenBeek()}});
+let bw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==bw){bw=innerWidth;teken();tekenGrond();tekenBeek();window.tekenExtra()}});
 teken();tekenGrond();tekenBeek();ververs();
 
 // Opnieuw ophalen als de app weer op het scherm komt

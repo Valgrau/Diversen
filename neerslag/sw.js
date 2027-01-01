@@ -1,7 +1,7 @@
 'use strict';
 // Eerst het net, zodat nieuwe versies meteen doorkomen. Zonder verbinding de laatst bewaarde kopie.
-const NAAM='neerslag-ipad-1';
-const BESTANDEN=['./','index.html','app.js','historiek.js','grondwater.js','grondwater.json','manifest.webmanifest','icoon-180.png'];
+const NAAM='neerslag-ipad-2';
+const BESTANDEN=['./','index.html','app.js','extra.js','prijzen.js','historiek.js','grondwater.js','grondwater.json','manifest.webmanifest','icoon-180.png'];
 self.addEventListener('install',(e)=>{e.waitUntil(caches.open(NAAM).then((c)=>c.addAll(BESTANDEN)));self.skipWaiting()});
 self.addEventListener('activate',(e)=>{e.waitUntil(caches.keys().then((k)=>Promise.all(k.filter((n)=>n.startsWith('neerslag-ipad-')&&n!==NAAM).map((n)=>caches.delete(n)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',(e)=>{
