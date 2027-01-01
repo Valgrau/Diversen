@@ -152,14 +152,14 @@ for(const k of ['diesel','olie'])$('kies'+k).onchange=()=>{pk[k]=$('kies'+k).val
 $('kiesweer').onchange=()=>{wk=$('kiesweer').value;tekenWeer()};
 
 // Onderdelen open- en dichtklappen. De keuze blijft bewaard. Een grafiek kent haar breedte pas als het onderdeel open is.
-const TEKEN={regen:()=>teken(),grondwater:()=>tekenGrond(),melsterbeek:()=>tekenBeek(),weer:()=>tekenWeer(),prijzen:()=>{tekenPrijzen();tekenGas()}};
+const TEKEN={regen:()=>teken(),grondwater:()=>tekenGrond(),melsterbeek:()=>tekenBeek(),vertraging:()=>tekenVertraging(),weer:()=>tekenWeer(),prijzen:()=>{tekenPrijzen();tekenGas()}};
 const deelstand=lees('neerslag-open')||{};
 for(const d of document.querySelectorAll('details.deel')){
   if(d.dataset.deel in deelstand)d.open=deelstand[d.dataset.deel];
   let was=d.open;
   d.addEventListener('toggle',()=>{if(d.open===was)return;was=d.open;deelstand[d.dataset.deel]=d.open;bewaar('neerslag-open',deelstand);if(d.open)TEKEN[d.dataset.deel]()});
 }
-window.haalExtra=(nu)=>Promise.all([haalWeer(),haalPrijzen(nu),haalGas(nu)]);
-window.tekenExtra=()=>{tekenWeer();tekenPrijzen();tekenGas()};
+window.haalExtra=(nu)=>Promise.all([haalVertraging(),haalWeer(),haalPrijzen(nu),haalGas(nu)]);
+window.tekenExtra=()=>{tekenVertraging();tekenWeer();tekenPrijzen();tekenGas()};
 for(const k in TEKEN)TEKEN[k]();
 window.haalExtra(false);
