@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<title>Kelsbroek in kaart</title>
+<meta name="claude:search" content="Interactieve kaartatlas van het Kelsbroek in Binderveld (Nieuwerkerken) en Sint-Truiden. Je wisselt tussen luchtfoto, grondgebruik, bodem, vochttoestand, grachten, overstroming, hoogte en oude kaarten, en ziet de cijfers voor het hele gebied en voor de groene percelen. Met grafiek van de grondwaterstand.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0f1d1c);--ink:light-dark(#13242e,#eef3ea);--soft:light-dark(#4d5f63,#a9bab5);--pan:light-dark(#cfe8ec,#17343a);--line:light-dark(#b9c8c4,#35504f);--acc:light-dark(#0b6a86,#6fcbe2);--on:light-dark(#fff,#0f1d1c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,52px) max(4vw,16px)}.in{max-width:1240px;margin:auto}
+h1{font-size:clamp(30px,4.4vw,48px);line-height:1.08;font-weight:800;margin:0 0 10px;max-width:24ch;text-wrap:balance}
+h2{font-size:clamp(23px,2.8vw,32px);line-height:1.15;font-weight:800;margin:0 0 10px;max-width:34ch;text-wrap:balance}
+h3{font-size:19px;margin:0 0 6px;line-height:1.25}p{margin:0 0 12px;max-width:68ch}
+.soft{color:var(--soft)}small,.s{font-size:14px}
+.blue{background:var(--pan)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 15px/1.2 inherit;font-family:inherit;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on)}
+button:focus-visible,svg:focus-visible{outline:3px solid #d6127e;outline-offset:2px}
+.atlas{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;margin-top:16px;align-items:start}
+.map{position:relative;background:#fff;border-radius:4px;overflow:hidden}
+.map svg{display:block;width:100%;height:auto;aspect-ratio:2950/2050;user-select:none}
+.map svg.z{cursor:grab;touch-action:none}
+.zoom{position:absolute;right:10px;top:10px;display:grid;gap:6px}.zoom button{width:44px;padding:0;font-size:22px}
+#tip{position:absolute;left:10px;bottom:10px;max-width:80%;background:#13242e;color:#fff;font-size:14px;line-height:1.35;padding:7px 10px;border-radius:4px;pointer-events:none}#tip:empty{display:none}
+.leg{width:100%;border-collapse:collapse;font-size:15px}.leg td,.leg th{padding:5px 0;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;vertical-align:top}.leg th{font-size:13px;font-weight:600;line-height:1.2;padding-left:8px;vertical-align:bottom}.leg td:first-child,.leg th:first-child{text-align:left;padding-left:0}
+.sw{display:inline-block;width:14px;height:14px;border-radius:2px;margin-right:8px;vertical-align:-2px;border:1px solid #0003}
+.ctl{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px}.ctl label{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px}.ctl input{width:20px;height:20px;accent-color:var(--acc)}
+.fig{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-top:18px}.fig b{display:block;font-size:clamp(28px,3.4vw,42px);line-height:1.05;font-weight:800}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:32px;align-items:start}
+.three{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:14px}.three svg{width:100%;display:block;background:#fff;border-radius:3px}
+.bar{display:flex;gap:2px;height:20px;margin:6px 0}.bar i{display:block;border-radius:2px}
+.wl{display:grid;grid-template-columns:minmax(0,11.5em) 1fr 5em;gap:4px 12px;align-items:center;font-size:15px}.wl i{display:block;height:12px;border-radius:0 3px 3px 0}.wl span:nth-child(3n){text-align:right;font-variant-numeric:tabular-nums}
+table.t{width:100%;border-collapse:collapse;font-size:15px}.t th,.t td{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}.t th{font-size:14px}
+#gw{width:100%;height:320px;display:block}#gw text{fill:var(--soft);font-size:13px}
+a{color:var(--acc)}li{margin-bottom:7px;max-width:72ch}ul{padding-left:20px;margin:0}
+@media(max-width:900px){.atlas,.two{grid-template-columns:minmax(0,1fr)}.three,.fig{grid-template-columns:repeat(2,minmax(0,1fr))}#themes{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px}#themes button{flex:none}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 8em}.stack td::before{content:attr(data-l);float:left;width:7.5em;margin-left:-8em;color:var(--soft)}.wl{grid-template-columns:minmax(0,9em) 1fr 4.4em}}
+</style></head><body>
+<div class="band"><div class="in">
+<h1>Kelsbroek: een natte vallei, met de groene percelen op de natste grond</h1>
+<p>De stippellijn is de grens van de gebruikte kaart (<span id="hb"></span> ha). De groen omlijnde percelen zijn de percelen die het meest tellen (<span id="hg"></span> ha). Kies een thema en wijs een vlak aan voor de details.</p>
+<div class="row" id="themes" role="group" aria-label="Kaartthema"></div>
+<div class="atlas"><div>
+ <div class="map"><svg id="m" tabindex="0" role="img" aria-label="Kaart van het Kelsbroek" viewBox="0 0 2950 2050"></svg>
+ <div class="zoom"><button id="zi" aria-label="Inzoomen">+</button><button id="zo" aria-label="Uitzoomen">−</button></div><div id="tip" aria-live="polite"></div></div>
+ <div class="ctl"><div class="row"><button id="v0" aria-pressed="true">Heel gebied</button><button id="v1" aria-pressed="false">Groene percelen</button></div>
+ <label><input type="checkbox" id="og" checked>Groene percelen</label><label><input type="checkbox" id="ow">Beken en grachten</label><label><input type="checkbox" id="op">Perceelsgrenzen</label></div>
+</div><div id="side"></div></div>
+</div></div>
+
+<div class="band blue"><div class="in"><h2>De groene percelen in cijfers</h2>
+<div class="fig" id="fig"></div></div></div>
+
+<div class="band"><div class="in"><h2>Vijf blokken, elk met een eigen karakter</h2>
+<p>Aandelen zijn berekend per blok, op basis van de bodemkaart en de Biologische Waarderingskaart. De nummers staan ook op de kaart.</p>
+<table class="t stack"><thead><tr><th>Blok</th><th>Gemeente</th><th>Oppervlakte</th><th>Hoogte</th><th>Begroeiing</th><th>Vochttoestand</th></tr></thead><tbody id="bl"></tbody></table>
+<p class="s soft" style="margin-top:12px">Het oranje vlak op de gebruikte kaart (ongeveer 0,9 ha, in blok 2) staat op de kaart met een oranje lijn. De betekenis ervan is nog niet bekend.</p></div></div>
+
+<div class="band blue"><div class="in two"><div><h2>Water: in het voorjaar vlak onder het maaiveld</h2>
+<p>Peilput 632/21/2 van het freatisch meetnet staat binnen de grens, ten westen van de groene percelen, op 30,5 m TAW. Ze wordt sinds 2004 meestal twee keer per jaar gemeten.</p>
+<p id="gwt"></p><p class="s soft">De put zegt iets over de vallei rond die plek. In de groene percelen zelf staat geen openbare peilput.</p></div>
+<div><svg id="gw" role="img" aria-label="Grondwaterdiepte 2004 tot 2026"></svg><p class="s soft" id="gtip">Diepte van het grondwater onder het maaiveld, in meter. Wijs een punt aan voor de meting.</p></div></div></div>
+
+<div class="band"><div class="in two"><div><h2>Beken en grachten</h2>
+<p>Het water stroomt van oost naar west. De Winterbeek en de Kelsbeek komen samen op de grens van de twee gemeenten. De Kelsbeek loopt daarna tussen de groene percelen door naar de Melsterbeek.</p>
+<p>De Melsterbeek is een waterloop van eerste categorie, in beheer bij de Vlaamse Milieumaatschappij. De andere beken en de benoemde grachten zijn in beheer bij de Watering van Sint-Truiden.</p>
+<p>De officiële kaarten tonen niet alles. Het thema <b>Microreliëf</b> laat in de groene percelen een fijn patroon van extra greppels zien. De meeste daarvan staan niet op de officiële waterkaarten. Of ze nog water voeren, moet op het terrein blijken.</p>
+<p class="s soft" id="wx"></p></div><div class="wl" id="wl"></div></div></div>
+
+<div class="band blue"><div class="in"><h2>Van open hooiland naar bos en moeras</h2>
+<p>Landgebruik binnen de grens. De balken tonen eerst het hele Kelsbroek, daaronder de groene percelen.</p>
+<div class="three" id="hist"></div><div class="row s" id="hl" style="margin-top:14px;gap:6px 18px"></div>
+<p class="s soft" style="margin-top:12px">De kaart van 1778 is met de hand opgemeten en kan tientallen meters verschoven zijn. Voor de groene percelen is dat aandeel dus een ruwe aanwijzing. Vandaag komt uit een andere bron, met fijnere klassen dan de oude kaarten.</p></div></div>
+
+<div class="band"><div class="in two"><div><h2>Wat je moet weten bij deze kaarten</h2></div><ul>
+<li><b>Grens:</b> overgenomen van een kaartbeeld en op coördinaten gelegd. Ze past op enkele meters na, maar is geen juridische grens.</li>
+<li><b>Groene percelen:</b> 29 kadastrale percelen die onder de groene en oranje vlakken liggen. Hun oppervlakte sluit aan bij de "net geen 15 ha" die <a href="https://limburgs-landschap.be/kelsbroek/">Limburgs Landschap</a> voor zijn natuurgebied Kelsbroek opgeeft. Dat het om hetzelfde gebied gaat, is een afleiding.</li>
+<li><b>Gerooide bomen:</b> geteld met beeldherkenning op de luchtfoto van 21 februari 2021 en daarna met het oog gecontroleerd. Dezelfde telling op de foto's van 2015, 2018 en 2020 geeft bijna hetzelfde aantal. Alleen een telling van de stronken kan het precieze aantal geven.</li>
+<li><b>Bodemkaart:</b> opgemeten in het midden van de vorige eeuw. De bodemsoort klopt meestal nog. De vochttoestand kan door drainage of vernatting veranderd zijn.</li>
+<li><b>Overstroming:</b> "van nature overstroombaar" is afgeleid van de bodem. De laag met recente overstromingen begint in 1988 en is niet noodzakelijk bijgewerkt tot vandaag. De twee watertoetskaarten zijn modelberekeningen, geen waarnemingen.</li>
+<li><b>Grondgebruik:</b> uit de Biologische Waarderingskaart, versie 2025, samengevoegd tot acht klassen. Niet elk perceel is recent op het terrein bekeken.</li>
+<li><b>Bronnen:</b> Geopunt en Digitaal Vlaanderen (GRB, luchtfoto winter 2026, hoogtemodel DHMV II), INBO (BWK, historisch landgebruik), VMM (waterlopen, overstroming, watertoetskaarten 2023 via Waterinfo) en <a href="https://www.dov.vlaanderen.be">Databank Ondergrond Vlaanderen</a> (bodemkaart, grondwater). Opgehaald op 2 januari 2027.</li></ul></div></div>
+<script src="data.js"></script>
+<script>{
+const $=i=>document.getElementById(i),f=(n,d=1)=>n.toLocaleString('nl-BE',{minimumFractionDigits:d,maximumFractionDigits:d}),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt()+';');
+const use=D.cat;
+const kt=[['Blok 1, noord',220],['Blok 1, oost',45],['Blok 2, west',195],['Blok 2, oost',150],['Blok 5',12]];
+const kim=s=>`<image href="kap-${s}.jpg" x="1350" y="270" width="420" height="600"/><image href="kap5-${s}.jpg" x="2320" y="380" width="100" height="110"/>`;
+const kdot=(c,o)=>KAP.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.7" fill="${c}" opacity="${o}" pointer-events="none"/>`).join('');
+const ktab=`<table class="leg"><tr><th>Plek</th><th>Gerooide bomen, geschat</th></tr>${kt.map(k=>`<tr><td>${k[0]}</td><td>${k[1]}</td></tr>`).join('')}<tr><td><b>Samen, ongeveer</b></td><td><b>620</b></td></tr></table><p class="s" style="margin-top:10px">Ruime marge: 550 tot 700. In de dichte ondergroei zijn kleine bomen niet altijd van struiken te onderscheiden. Blok 5 is apart geteld en heeft geen stippen.</p>`;
+const T={
+kapv:{n:'Voor het rooien',img:'luchtfoto.jpg',kap:['voor','#ff2d2d',1],h:'Voor het rooien, februari 2021',p:'Elke rode stip is een boom die op deze foto staat en in maart 2026 weg is. De foto van 2021 is gekozen omdat de kruinen dan kaal en goed te onderscheiden zijn.'},
+kapn:{n:'Na het rooien',img:'luchtfoto.jpg',kap:['na','#ff2d2d',.55],h:'Na het rooien, 3 maart 2026',p:'De stippen tonen waar de gerooide bomen stonden. Blok 3 en blok 4 zijn niet gerooid. In het westen en zuiden van blok 1 staan de bomen er ook nog.'},
+lucht:{n:'Luchtfoto',img:'luchtfoto.jpg',h:'Luchtfoto, winter 2026',p:'De bomen staan kaal, dus dreven, grachten en vijvers zijn goed te zien. De rechte noord-zuidlijn door de groene percelen is een verhoogde berm.'},
+gebruik:{n:'Grondgebruik',L:'gebruik',h:'Wat groeit of gebeurt er vandaag',p:'Oost: laagstamboomgaarden en akkers op de flanken. Langs de beken: populieren, grasland en moerasruigte.',k:Object.fromEntries(Object.entries(use).map(([k,v])=>[k,v]))},
+bodem:{n:'Bodem',L:'bodem',h:'Waaruit de grond bestaat',p:'Klei in de valleibodem, afgezet door de beken. Zandleem op de flanken.',k:{zwareklei:['#4f5f8f','Zware klei'],klei:['#8d9cc9','Klei'],leem:['#c98a4b','Leem'],zandleem:['#ecd08c','Zandleem'],zand:['#f7efc6','Licht zandleem en lemig zand'],veen:['#4a2c20','Veen'],overig:['#bbb','Verstoord of onbekend']}},
+vocht:{n:'Vochttoestand',L:'vocht',h:'Hoe nat de grond van nature is',p:'Natuurlijke drainageklasse van de bodemkaart. Bij nat en zeer nat blijft de ondergrond het hele jaar met water verzadigd.',k:{droog:['#f3e9c4','Matig droog'],matig:['#bfe0dd','Matig nat'],nat:['#67b0cc','Nat'],zeernat:['#22679b','Zeer nat'],veen:['#14284a','Veen'],overig:['#bbb','Onbekend']}},
+water:{n:'Grachten',L:'water',base:1,h:'Beken, grachten en vijvers',p:'Wijs een lijn aan voor de naam.'},
+fluv:{n:'Overstroming beek',img:'watertoets-fluviaal.png',base:1,h:'Kans op overstroming vanuit de beken',p:'Officiële kaart voor de watertoets, versie 2023. Bijna driekwart van de groene percelen heeft een middelgrote kans. De blokken 4 en 5 vallen erbuiten.',tab:[["#144896", "Middelgrote kans", [27.6, 72.1]], ["#5fa0d6", "Kleine kans", [3.1, 3.0]], ["#bedef0", "Kleine kans, enkel bij klimaatverandering", [5.5, 2.4]], ["#f4f4ec", "Geen overstroming gemodelleerd", [63.8, 22.5]]]},
+pluv:{n:'Overstroming regen',img:'watertoets-pluviaal.png',base:1,h:'Kans op overstroming door hevige regen',p:'Officiële kaart voor de watertoets, versie 2023. Ze toont waar regenwater samenstroomt, ook in de laagtes langs de Winterbeek en de Kelsbeek.',tab:[["#144896", "Middelgrote kans", [38.8, 72.6]], ["#5fa0d6", "Kleine kans", [6.4, 4.0]], ["#bedef0", "Kleine kans, enkel bij klimaatverandering", [5.9, 4.7]], ["#f4f4ec", "Geen overstroming gemodelleerd", [48.9, 18.6]]]},
+over:{n:'Overstroming vroeger',img:'overstroming.png',base:1,h:'Waar het vroeger overstroomde',p:'Bijna de hele valleibodem is van nature overstroombaar. Sinds 1988 is vooral de westkant langs de Melsterbeek overstroomd geweest, en een stuk in het oosten bij Kelsbeek.',tab:[['#78bee6','Van nature overstroombaar',D.flood.nat],['#1450aa','Overstroomd sinds 1988',D.flood.rec]]},
+hoogte:{n:'Hoogte',img:'hoogte.jpg',h:'Hoogte van het terrein',p:'De groene percelen liggen grotendeels tussen 29,5 en 31 m. De hoogste randen van het Kelsbroek halen 38 m.',grad:1},
+relief:{n:'Microreliëf',img:'reliefdetail.jpg',h:'Greppels en bermen, zichtbaar gemaakt',p:'Afwijking van de hoogte tegenover de omgeving. Zwart is lager (greppel, gracht), wit is hoger (berm, dijk). Zoom in op de groene percelen voor het greppelpatroon.'},
+waarde:{n:'Natuurwaarde',L:'waarde',h:'Biologische waardering',p:'Beoordeling door het Instituut voor Natuur- en Bosonderzoek.',k:{zeer:['#14532d','Zeer waardevol, geheel of deels'],waardevol:['#5faf6e','Waardevol'],deels:['#cfe3a8','Deels waardevol'],minder:['#efeadb','Minder waardevol']}},
+ferraris:{n:'Ferraris 1778',img:'ferraris.jpg',h:'De Ferrariskaart, rond 1778',p:'Groen gearceerd is hooiland en weide. De valleien zijn al in smalle stroken met hagen of grachten verdeeld. De ligging kan tientallen meters afwijken.'}};
+let cur='vocht',vb=[0,0,2950,2050];
+const wcol={beek:'#0a58b0',gracht:'#1f9fd6',greppel:'#7a5cc0'};
+const ws=()=>D.L.water.map(w=>`<path d="${w[2]}" fill="none" stroke="#fff" stroke-width="${w[0]=='beek'?14:9}" opacity=".7"/>`).join('')+D.L.water.map(w=>`<path d="${w[2]}" fill="none" stroke="${wcol[w[0]]}" stroke-width="${w[0]=='beek'?9:5}" data-t="${esc(w[1])}"/>`).join('')+D.L.plas.map(w=>`<path d="${w[2]}" fill="#3d8fd6" data-t="${w[1]} (${f(w[3],2)} ha)"/>`).join('');
+function draw(){const t=T[cur];let s='<rect width="2950" height="2050" fill="#f4f4ec"/>';
+ if(t.img&&!t.base)s+=`<image href="${t.img}" width="2950" height="2050"/>`;
+ else s+=`<path d="${D.base.wegen}" fill="#d6d6cc"/><path d="${D.base.gebouwen}" fill="#b9aaa0"/>`;
+ if(t.kap)s+=kim(t.kap[0]);
+ if(t.img&&t.base)s+=`<image href="${t.img}" width="2950" height="2050"/>`;
+ if(t.k)s+=D.L[t.L].map(a=>`<path d="${a[2]}" fill="${t.k[a[0]][0]}" stroke="#fff" stroke-width="1.5" fill-rule="evenodd" data-t="${esc(t.k[a[0]][1])} · ${esc(a[1])} · ${f(a[3],2)} ha"/>`).join('');
+ if($('op').checked)s+=`<path d="${D.base.perceel}" fill="none" stroke="${t.img&&!t.base?'#fff':'#444'}" stroke-width="1.6" opacity=".7" pointer-events="none"/>`;
+ if($('ow').checked||cur=='water')s+=ws();
+ const q=t.kap?.35:1;
+ s+=`<path d="${D.grens}" fill="none" stroke="#fff" stroke-width="${13*q}" opacity=".8" pointer-events="none"/><path d="${D.grens}" fill="none" stroke="#111" stroke-width="${7*q}" stroke-dasharray="${20*q} ${12*q}" pointer-events="none"/>`;
+ if($('og').checked){s+=`<path d="${D.groen}" fill="none" stroke="#0b2b12" stroke-width="${13*q}" stroke-linejoin="round" pointer-events="none"/><path d="${D.groen}" fill="none" stroke="#4be05a" stroke-width="${7*q}" stroke-linejoin="round" pointer-events="none"/><path d="${D.oranje}" fill="none" stroke="#ff9d1c" stroke-width="${7*q}" pointer-events="none"/>`;
+ s+=D.blok.map((b,i)=>`<g pointer-events="none"><circle cx="${b.x}" cy="${b.y-(t.kap?40:0)}" r="${27*q}" fill="#0b2b12"/><text x="${b.x}" y="${b.y+12*q-(t.kap?40:0)}" text-anchor="middle" font-size="${34*q}" font-weight="800" fill="#fff">${i+1}</text></g>`).join('')}
+ if(t.kap)s+=kdot(t.kap[1],t.kap[2]);
+ const[px,py]=D.put;if(cur=='water'||cur=='vocht')s+=`<circle cx="${px}" cy="${py}" r="15" fill="#d6127e" stroke="#fff" stroke-width="4" data-t="Peilput 632/21/2"/>`;
+ s+=[['Binderveld',1560,150],['Runkelen',330,1985],['Kelsbeek',2440,1140],['Kasteel',1110,520]].map(([n,x,y])=>`<text x="${x}" y="${y}" font-size="46" font-weight="800" fill="#13242e" stroke="#fff" stroke-width="10" paint-order="stroke" text-anchor="middle" pointer-events="none">${n}</text>`).join('');
+ s+=`<g pointer-events="none"><path d="M2380 1960h500" stroke="#fff" stroke-width="16"/><path d="M2380 1960h500" stroke="#13242e" stroke-width="8"/><text x="2630" y="1935" font-size="40" font-weight="600" text-anchor="middle" fill="#13242e" stroke="#fff" stroke-width="8" paint-order="stroke">500 m</text></g>`;
+ $('m').innerHTML=s;side();document.querySelectorAll('#themes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==cur))}
+function side(){const t=T[cur];let s=`<h3>${t.h}</h3><p>${t.p}</p>`;const hd=u=>`<tr><th></th><th>Kelsbroek<br>${u}</th><th>Groene percelen<br>${u}</th></tr>`;
+ if(t.k){const a=D.area[t.L];s+=`<table class="leg">${hd('ha')}${Object.entries(t.k).filter(([k])=>a[k]).map(([k,v])=>`<tr><td><span class="sw" style="background:${v[0]}"></span>${v[1]}</td><td>${f(a[k][0])}</td><td>${f(a[k][1])}</td></tr>`).join('')}</table>`}
+ if(t.kap)s+=ktab;
+ if(t.tab)s+=`<table class="leg">${hd('%')}${t.tab.map(r=>`<tr><td><span class="sw" style="background:${r[0]}"></span>${r[1]}</td><td>${f(r[2][0],0)}</td><td>${f(r[2][1],0)}</td></tr>`).join('')}</table>`;
+ if(t.grad)s+='<div style="height:18px;border-radius:3px;background:linear-gradient(90deg,#164e63,#3f8a8c,#96be96,#e2d6a0,#c99660,#8c5438)"></div><div style="display:flex;justify-content:space-between" class="s"><span>29 m TAW</span><span>38 m TAW</span></div>';
+ if(cur=='water'){const o={beek:[0,0],gracht:[0,0]};Object.values(D.wl).forEach(w=>{o[w[0]][0]+=w[2];o[w[0]][1]+=w[3]});s+=`<table class="leg">${hd('m')}${[['beek','Beek',...o.beek],['gracht','Gracht met naam',...o.gracht],['greppel','Gracht zonder naam',D.small,0]].map(r=>`<tr><td><span class="sw" style="background:${wcol[r[0]]}"></span>${r[1]}</td><td>${f(r[2],0)}</td><td>${f(r[3],0)}</td></tr>`).join('')}</table>`}
+ if(cur=='water'||cur=='vocht')s+='<p class="s" style="margin-top:10px"><span class="sw" style="background:#d6127e;border-radius:50%"></span>Peilput grondwater</p>';
+ $('side').innerHTML=s}
+$('themes').innerHTML=Object.entries(T).map(([k,t])=>`<button data-k="${k}" id="t-${k}">${t.n}</button>`).join('');
+$('themes').onclick=e=>{const k=e.target.dataset.k;if(k){cur=k;$('tip').textContent='';draw();if(T[k].kap&&vb[2]>1000)view(K)}};
+for(const i of['og','ow','op'])$(i).onchange=draw;
+const m=$('m'),G=[1180,110,1400,973],K=[1115,265,890];
+function view(v){let[x,y,w]=v;w=Math.max(350,Math.min(2950,w));const h=w*2050/2950;x=Math.max(0,Math.min(2950-w,x));y=Math.max(0,Math.min(2050-h,y));vb=[x,y,w,h];m.setAttribute('viewBox',vb.join(' '));m.classList.toggle('z',w<2949);$('v0').setAttribute('aria-pressed',w>2949);$('v1').setAttribute('aria-pressed',String(vb.map(Math.round))==String(G))}
+const zoom=q=>{const w=vb[2]*q;view([vb[0]+(vb[2]-w)/2,vb[1]+(vb[3]-w*2050/2950)/2,w])};
+$('zi').onclick=()=>zoom(.65);$('zo').onclick=()=>zoom(1/.65);$('v0').onclick=()=>view([0,0,2950]);$('v1').onclick=()=>view(G);
+let dr=null;m.onpointerdown=e=>{if(vb[2]<2949)dr=[e.clientX,e.clientY,...vb]};addEventListener('pointerup',()=>dr=null);
+m.onpointermove=e=>{if(dr){const k=vb[2]/m.clientWidth;view([dr[2]-(e.clientX-dr[0])*k,dr[3]-(e.clientY-dr[1])*k,vb[2]])}$('tip').textContent=e.target.dataset?.t||''};
+m.onclick=e=>{$('tip').textContent=e.target.dataset?.t||''};
+m.onkeydown=e=>{const s=vb[2]*.15,a={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowUp:[0,-s],ArrowDown:[0,s]}[e.key];if(a&&vb[2]<2949){e.preventDefault();view([vb[0]+a[0],vb[1]+a[1],vb[2]])}else if(e.key=='+')zoom(.65);else if(e.key=='-')zoom(1/.65)};
+$('hb').textContent=f(D.ha[0],0);$('hg').textContent=f(D.ha[1]);
+const v=D.area.vocht,g=D.area.gebruik,pc=x=>f(100*x/D.ha[1],0)+'%';
+$('fig').innerHTML=[[pc(v.zeernat[1]+v.nat[1]+v.veen[1]),`ligt op natte tot zeer natte grond of veen. In het hele Kelsbroek is dat ${f(100*(v.zeernat[0]+v.nat[0]+v.veen[0])/D.ha[0],0)}%.`],[pc(g.moeras[1]),'is moeras en ruigte, vooral moerasspirea en riet.'],[pc(g.populier[1]),'is populierenaanplant op vochtige grond.'],[f(Object.values(D.wl).reduce((s,w)=>s+w[3],0)/1000)+' km','beek en gracht met een naam loopt door of langs deze percelen.']].map(([b,t])=>`<div><b>${b}</b>${t}</div>`).join('');
+const nm=(a,k)=>a.map(([c,p])=>`${k[c][1].toLowerCase()} ${p}%`).join(', ');
+$('bl').innerHTML=D.blok.map((b,i)=>`<tr><td data-l="Blok"><b>${i+1}</b></td><td data-l="Gemeente">${b.gem.replace(' (Runkelen)','')}</td><td data-l="Oppervlakte">${f(b.ha,2)} ha, ${b.n} ${b.n>1?'percelen':'perceel'}</td><td data-l="Hoogte">${f(b.h)} m TAW</td><td data-l="Begroeiing">${nm(b.gebruik,use)}</td><td data-l="Vochttoestand">${nm(b.vocht,T.vocht.k)}</td></tr>`).join('');
+const P=D.peil.map(([d,p])=>({d,t:+new Date(d),z:30.51-p})),mn=P.reduce((a,b)=>a.z<b.z?a:b),mx=P.reduce((a,b)=>a.z>b.z?a:b),mo=p=>+p.d.slice(5,7),av=a=>a.reduce((s,p)=>s+p.z,0)/a.length,sp=P.filter(p=>mo(p)>=3&&mo(p)<=5),na=P.filter(p=>mo(p)>=8&&mo(p)<=10);
+const dt=d=>{const[y,a,b]=d.split('-');return`${+b}/${+a}/${y}`};
+$('gwt').innerHTML=`In maart tot mei staat het water gemiddeld <b>${f(av(sp),2)} m</b> onder het maaiveld, in augustus tot oktober <b>${f(av(na),2)} m</b>. De natste meting was ${f(mn.z,2)} m (${dt(mn.d)}), de droogste ${f(mx.z,2)} m (${dt(mx.d)}).`;
+const gw=$('gw');function chart(){const W=gw.clientWidth,H=320,a=+new Date('2004-01-01'),b=+new Date('2026-12-31'),x=t=>40+(t-a)/(b-a)*(W-56),y=z=>24+z/2*(H-54);let s='';
+ for(const z of[0,.5,1,1.5,2])s+=`<path d="M40 ${y(z)}H${W-10}" stroke="${z?'var(--line)':'var(--ink)'}" stroke-width="${z?1:2}"/><text x="32" y="${y(z)+5}" text-anchor="end">${f(z)}</text>`;
+ s+=`<text x="44" y="${y(0)-7}">maaiveld</text>`;for(let j=2005;j<2027;j+=W<500?10:5)s+=`<text x="${x(+new Date(j+'-01-01'))}" y="${H-8}" text-anchor="middle">${j}</text>`;
+ s+=`<path d="M${P.map(p=>x(p.t).toFixed(1)+' '+y(p.z).toFixed(1)).join('L')}" fill="none" stroke="var(--acc)" stroke-width="2"/>`+P.map((p,i)=>`<circle cx="${x(p.t)}" cy="${y(p.z)}" r="4" fill="var(--acc)" stroke="var(--pan)" stroke-width="2"/><circle cx="${x(p.t)}" cy="${y(p.z)}" r="13" fill="transparent" data-i="${i}"/>`).join('');gw.innerHTML=s}
+gw.onpointermove=gw.onclick=e=>{const p=P[e.target.dataset?.i];if(p)$('gtip').textContent=`${dt(p.d)}: ${f(p.z,2)} m onder het maaiveld (${f(30.51-p.z,2)} m TAW).`};
+const ro=new ResizeObserver(chart);ro.observe(gw);
+const wl=Object.entries(D.wl).sort((a,b)=>(a[1][0]>b[1][0]?1:a[1][0]<b[1][0]?-1:b[1][2]-a[1][2]));const mxw=Math.max(...wl.map(w=>w[1][2]));
+$('wl').innerHTML=wl.map(([n,w])=>`<span>${esc(n)}</span><i style="width:${100*w[2]/mxw}%;background:${wcol[w[0]]}"></i><span>${f(w[2],0)} m</span>`).join('');
+$('wx').textContent=`Daarnaast tekent het GRB ${f(D.small/1000)} km grachten zonder naam en ${D.npond} vijvers en andere wateroppervlakken zonder naam, samen ${f(D.pond/1e4)} ha. Lengtes binnen de grens.`;
+const now={};for(const[i,n]of[[0,'geheel'],[1,'groen']]){const t=Object.values(g).reduce((s,q)=>s+q[i],0);now[n]=Object.fromEntries(Object.keys(use).map(k=>[k,100*(g[k]?.[i]||0)/t]))}
+const H={...D.hist,2025:now};const bar=o=>`<div class="bar">${Object.keys(use).filter(k=>o[k]>.8).map(k=>`<i style="flex:${o[k]} 0 0;background:${use[k][0]}" title="${use[k][1]} ${f(o[k],0)}%"></i>`).join('')}</div>`;
+const big=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k,p])=>`${use[k][1].toLowerCase()} ${f(p,0)}%`).join(', ');
+$('hist').innerHTML=Object.entries(H).map(([y,h])=>`<div><h3>${y==2025?'Vandaag':'Rond '+y}</h3><svg viewBox="0 60 2950 1950" role="img" aria-label="Landgebruik ${y}"><defs><clipPath id="c${y}"><path d="${D.grens}"/></clipPath></defs><g clip-path="url(#c${y})">${y==2025?D.L.gebruik.map(a=>`<path d="${a[2]}" fill="${use[a[0]][0]}" fill-rule="evenodd"/>`).join(''):`<image href="gebruik${y}.png" width="2950" height="2050"/>`}</g><path d="${D.groen}" fill="none" stroke="#111" stroke-width="12"/></svg>${bar(h.geheel)}<div class="s">Kelsbroek: ${big(h.geheel)}</div>${bar(h.groen)}<div class="s">Groen: ${big(h.groen)}</div></div>`).join('');
+$('hl').innerHTML=Object.values(use).map(v=>`<span><span class="sw" style="background:${v[0]}"></span>${v[1]}</span>`).join('');
+draw();
+}</script></body></html>
