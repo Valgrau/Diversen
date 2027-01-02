@@ -43,7 +43,7 @@ b{font-weight:500}
 .tip{position:absolute;top:0;background:var(--fg);color:var(--bg);border-radius:8px;padding:6px 10px;font-size:14px;line-height:1.4;white-space:nowrap}
 .tip div:first-child{font-weight:500}
 .key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mut)}
-.key span{display:inline-flex;align-items:center;gap:6px}
+.key>span{display:inline-flex;align-items:center;gap:6px}
 .key i{width:13px;height:11px;border-radius:2px;background:var(--s1)}.key .soft{opacity:.45}.key .ln{height:2px;background:var(--fg)}.key .gp{background:var(--gap);opacity:.35}
 summary{color:var(--mut);font-size:14px;min-height:44px;display:flex;align-items:center;cursor:pointer}
 summary::before{content:"▸";margin-right:8px}details[open]>summary::before{content:"▾"}
@@ -92,17 +92,19 @@ main{padding:calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-ins
     <details><summary>Toon als tabel</summary><div class="tab"></div></details></section>
   <p class="mut">Regenmeter P09_026, cijfers van <a href="https://waterinfo.vlaanderen.be/station/01P09_026">Waterinfo</a>. Gemiddelden komen van deze regenmeter zelf, sinds 2008. Ze tellen alleen volledig gemeten maanden mee en jaren met hoogstens 7 ontbrekende dagen. Van oktober 2010 tot september 2011 ontbreken veel metingen. Een dag loopt het hele jaar door van middernacht tot middernacht in wintertijd.</p>
   </div></details>
-  <details class="deel" data-deel="grondwater"><summary><h2>Grondwater Metsteren</h2><span class="kort" id="kortgrond"></span></summary><div class="in">
-  <section class="card breed"><div class="head"><h3>Put in Metsteren</h3><select id="kiesgrond" aria-label="Periode voor de grondwatergrafiek"><option value="1">Laatste jaar</option><option value="5">Laatste 5 jaar</option><option value="99">Sinds 2006</option></select></div>
+  <details class="deel" data-deel="grondwater"><summary><h2>Grondwater</h2><span class="kort" id="kortgrond"></span></summary><div class="in">
+  <div class="keuze" id="putkeuze" role="group" aria-label="Peilput"><button type="button" value="metsteren">Metsteren</button><button type="button" value="binderveld">Binderveld</button></div>
+  <p data-put="binderveld" hidden>Deze put wordt maar één of twee keer per jaar gemeten. De lijn tussen twee punten is dus geen meting.</p>
+  <section class="card breed"><div class="head"><h3>Put in <span class="putnaam">Metsteren</span></h3><select id="kiesgrond" aria-label="Periode voor de grondwatergrafiek"></select></div>
     <div><span class="num"><span id="gw">—</span> <small>m onder de grond</small></span><div class="mut" id="gwdag" role="status"></div></div>
     <p id="gwzin"></p>
     <div class="plot" id="grond"></div>
     <div class="key"><span>Hoger in de grafiek is een hogere grondwaterstand</span></div>
     <details><summary>Toon als tabel</summary><div class="tab"></div></details></section>
-  <section class="card breed vb"><div class="head"><h3>Regen en grondwater samen</h3><div class="head"><select id="kiesvbregen" aria-label="Aantal maanden voor het voortschrijdend gemiddelde van de regen"><option value="3">Regen over 3 maanden</option><option value="6">Regen over 6 maanden</option><option value="9">Regen over 9 maanden</option><option value="12">Regen over 12 maanden</option></select><select id="kiesvbjaar" aria-label="Periode voor de grafiek van regen en grondwater"><option value="2">Laatste 2 jaar</option><option value="5">Laatste 5 jaar</option><option value="99">Sinds 2008</option></select></div></div>
+  <section class="card breed vb"><div class="head"><h3>Regen en grondwater samen</h3><div class="head"><select id="kiesvbregen" aria-label="Aantal maanden voor het voortschrijdend gemiddelde van de regen"><option value="3">Regen over 3 maanden</option><option value="4">Regen over 4 maanden</option><option value="6">Regen over 6 maanden</option><option value="9">Regen over 9 maanden</option><option value="12">Regen over 12 maanden</option></select><select id="kiesvbjaar" aria-label="Periode voor de grafiek van regen en grondwater"></select></div></div>
     <p id="vbzin"></p>
     <div class="plot" id="vbsamen"></div>
-    <div class="key"><span><i class="l1"></i>Regen in Runkelen</span><span><i class="l2"></i>Grondwater in Metsteren</span><span><i class="st"></i>gemiddelde van alle jaren</span></div>
+    <div class="key"><span><i class="l1"></i>Regen in Runkelen</span><span><i class="l2"></i>Grondwater in <span class="putnaam">Metsteren</span></span><span><i class="st"></i>gemiddelde van alle jaren</span></div>
     <details><summary>Toon als tabel</summary><div class="tab"></div></details></section>
   <section class="card vb"><div class="head"><h3>Meer regen, hoger grondwater</h3></div>
     <p id="vbpuntzin"></p>
@@ -114,8 +116,9 @@ main{padding:calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-ins
     <div class="plot" id="vbper"></div>
     <div class="key"><span>Onderaan: aantal maanden regen. Hoogte: % van de verschillen in grondwater dat de regen verklaart</span></div>
     <details><summary>Toon als tabel</summary><div class="tab"></div></details></section>
-  <p class="mut">Regen en grondwater: normaal is het gemiddelde in dezelfde tijd van het jaar, in de andere jaren. Zo telt niet mee dat het grondwater elke winter stijgt, ook zonder extra regen, omdat er dan minder water verdampt. De regen komt van de regenmeter in Runkelen. Van oktober 2010 tot september 2011 ontbreken daar veel metingen, dus is er toen en in de maanden erna geen regenlijn. Het verband bewijst niet dat regen de enige oorzaak is: ook verdamping en het oppompen van water spelen mee.</p>
-  <p class="mut">Grondwater: put 7-0541b van de VMM, 25 m diep, langs de Nonnemielenseweg. Cijfers van <a href="https://www.dov.vlaanderen.be/data/filter/2006-007262">Databank Ondergrond Vlaanderen</a>. De put wordt ongeveer één keer per maand met de hand gemeten. De diepte is gerekend vanaf het maaiveld (40,53 m TAW). DOV telt vanaf de bovenkant van de buis en komt daardoor 16 cm lager uit.</p>
+  <p class="mut">Regen en grondwater: normaal is het gemiddelde in dezelfde tijd van het jaar, in de andere jaren.<span data-put="binderveld" hidden> Voor het grondwater in Binderveld zijn er te weinig metingen per maand. Daar is normaal een vloeiende lijn over het jaar, berekend uit alle metingen samen.</span> Zo telt niet mee dat het grondwater elke winter stijgt, ook zonder extra regen, omdat er dan minder water verdampt. De regen komt van de regenmeter in Runkelen. Van oktober 2010 tot september 2011 ontbreken daar veel metingen, dus is er toen en in de maanden erna geen regenlijn. Het verband bewijst niet dat regen de enige oorzaak is: ook verdamping en het oppompen van water spelen mee.</p>
+  <p class="mut" data-put="binderveld" hidden>Grondwater: put 632/21/2 van de VMM, in de berm van de Molenstraat. Gemeten wordt het ondiepe grondwater, met een filter op 5 tot 6 m diepte. Cijfers van <a href="https://www.dov.vlaanderen.be/data/filter/2003-005274">Databank Ondergrond Vlaanderen</a>, sinds 2004. De diepte is gerekend vanaf het maaiveld (30,51 m TAW).</p>
+  <p class="mut" data-put="metsteren">Grondwater: put 7-0541b van de VMM, 25 m diep, langs de Nonnemielenseweg. Cijfers van <a href="https://www.dov.vlaanderen.be/data/filter/2006-007262">Databank Ondergrond Vlaanderen</a>. De put wordt ongeveer één keer per maand met de hand gemeten. De diepte is gerekend vanaf het maaiveld (40,53 m TAW). DOV telt vanaf de bovenkant van de buis en komt daardoor 16 cm lager uit.</p>
   </div></details>
   <details class="deel" data-deel="melsterbeek"><summary><h2>Melsterbeek</h2><span class="kort" id="kortbeek"></span></summary><div class="in">
   <section class="card breed"><div class="head"><h3>Waterpeil in Rummen</h3><select id="kiesbeek" aria-label="Periode voor de grafiek van de Melsterbeek"><option value="2">Laatste 48 uur</option><option value="7">Laatste 7 dagen</option><option value="365">Laatste jaar</option></select></div>

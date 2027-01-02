@@ -163,41 +163,60 @@ function tekenUren(){
 $('kiesuren').onchange=()=>{ku=$('kiesuren').value;try{localStorage.setItem('neerslag-uren',ku)}catch(e){/* opslag vol */}tekenUren()};
 $('knop').onclick=ververs;
 
-// Grondwater: [datum, peil in m TAW], put 7-0541b
-const MAAIVELD=40.53;
-let grond=GROND,gj='1',gfout=false;
-try{const c=JSON.parse(localStorage.getItem('neerslag-grond')||'null');if(c&&c.length>=grond.length)grond=c}catch(e){/* cache onleesbaar: meegeleverde metingen volstaan */}
+// Grondwater: [datum, peil in m TAW] per put. "weinig": te weinig metingen voor een gemiddelde per maand.
+const PUTTEN={
+  metsteren:{naam:'Metsteren',maaiveld:40.53,data:GROND,opslag:'neerslag-grond',bron:'grondwater.json',min:100,weinig:false,jaar:'1',vbjaar:'5',vm:12,
+    jaren:[['Laatste jaar','1'],['Laatste 5 jaar','5'],['Sinds 2006','99']],vbjaren:[['Laatste 2 jaar','2'],['Laatste 5 jaar','5'],['Sinds 2008','99']]},
+  binderveld:{naam:'Binderveld',maaiveld:30.51,data:GROND2,opslag:'neerslag-grond-binderveld',bron:'grondwater-binderveld.json',min:30,weinig:true,jaar:'99',vbjaar:'99',vm:4,
+    jaren:[['Laatste 5 jaar','5'],['Laatste 10 jaar','10'],['Sinds 2004','99']],vbjaren:[['Laatste 5 jaar','5'],['Laatste 10 jaar','10'],['Sinds 2008','99']]}};
+let put=PUTTEN.metsteren;
+try{put=PUTTEN[localStorage.getItem('neerslag-put')]||put}catch(e){/* keuze niet leesbaar: Metsteren */}
+for(const q of Object.values(PUTTEN))try{const c=JSON.parse(localStorage.getItem(q.opslag)||'null');if(c&&c.length>=q.data.length)q.data=c}catch(e){/* cache onleesbaar: meegeleverde metingen volstaan */}
 // DOV laat ophalen vanuit een webpagina niet toe. Een dagelijkse taak bewaart de metingen daarom in de repository.
 // GitHub Pages publiceert wijzigingen van zo'n taak niet vanzelf, dus wordt dat bestand rechtstreeks gelezen.
-const GRONDBRON='https://raw.githubusercontent.com/Valgrau/Diversen/main/neerslag/grondwater.json';
-async function leesGrond(u){
+const GRONDBRON='https://raw.githubusercontent.com/Valgrau/Diversen/main/neerslag/';
+async function leesGrond(u,min){
   const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
   try{
     const r=await fetch(u,{signal:c.signal,cache:'no-cache'});if(!r.ok)throw new Error('HTTP '+r.status);
     const a=await r.json();
-    if(!Array.isArray(a)||a.length<100||!a.every((x)=>/^\d{4}-\d\d-\d\d$/.test(x[0])&&Number.isFinite(x[1])))throw new Error('onverwacht antwoord');
+    if(!Array.isArray(a)||a.length<min||!a.every((x)=>/^\d{4}-\d\d-\d\d$/.test(x[0])&&Number.isFinite(x[1])))throw new Error('onverwacht antwoord');
     return a;
   }finally{clearTimeout(t)}
 }
 async function haalGrond(){
-  try{grond=await leesGrond(GRONDBRON);gfout=false;try{localStorage.setItem('neerslag-grond',JSON.stringify(grond))}catch(e){/* opslag vol */}}
-  catch(e){console.log('grondwater mislukt: '+e.message);gfout=true;
-    try{const a=await leesGrond('grondwater.json');if(a[a.length-1][0]>grond[grond.length-1][0])grond=a}catch(f){/* laatst bekende metingen blijven staan */}}
+  await Promise.all(Object.values(PUTTEN).map(async(q)=>{
+    try{q.data=await leesGrond(GRONDBRON+q.bron,q.min);q.fout=false;try{localStorage.setItem(q.opslag,JSON.stringify(q.data))}catch(e){/* opslag vol */}}
+    catch(e){console.log('grondwater mislukt: '+e.message);q.fout=true;
+      try{const a=await leesGrond(q.bron,q.min);if(a[a.length-1][0]>q.data[q.data.length-1][0])q.data=a}catch(f){/* laatst bekende metingen blijven staan */}}
+  }));
   tekenGrond();
 }
+// Dag van het jaar als hoek, voor de seizoenslijn
+const hoek=(d)=>2*Math.PI*(Date.parse(d)-Date.parse(d.slice(0,4)+'-01-01'))/DAG/365.25;
+// Normaal peil bij weinig metingen: een vloeiende lijn over het jaar, berekend uit alle metingen samen (kleinste kwadraten)
+function seizoen(data){
+  const X=data.map(([d])=>[1,Math.cos(hoek(d)),Math.sin(hoek(d))]),m=[0,1,2].map((i)=>[...[0,1,2].map((j)=>som(X.map((r)=>r[i]*r[j]))),som(X.map((r,k)=>r[i]*data[k][1]))]);
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++)if(j!==i){const f=m[j][i]/m[i][i];for(let k=i;k<4;k++)m[j][k]-=f*m[i][k]}
+  const c=m.map((r,i)=>r[3]/r[i]);return (d)=>c[0]+c[1]*Math.cos(hoek(d))+c[2]*Math.sin(hoek(d));
+}
 function tekenGrond(){
-  const [d,p]=grond[grond.length-1],mnd=d.slice(5,7),jr={};
-  $('gw').textContent=nf(MAAIVELD-p,2);$('kortgrond').textContent=`${nf(MAAIVELD-p,2)} m diep`;
-  $('gwdag').textContent=`gemeten op ${dl(d)}`+(gfout?'. Nieuwe metingen ophalen is niet gelukt.':'');
+  const grond=put.data,MV=put.maaiveld,[d,p]=grond[grond.length-1],mnd=d.slice(5,7),jr={};
+  for(const k of document.querySelectorAll('#putkeuze button'))k.setAttribute('aria-pressed',PUTTEN[k.value]===put);
+  for(const e of document.querySelectorAll('[data-put]'))e.hidden=PUTTEN[e.dataset.put]!==put;
+  for(const e of document.querySelectorAll('.putnaam'))e.textContent=put.naam;
+  $('gw').textContent=nf(MV-p,2);$('kortgrond').textContent=`${put.naam}, ${nf(MV-p,2)} m diep`+(put.weinig?` in ${ml(d)}`:'');
+  $('gwdag').textContent=`gemeten op ${dl(d)}`+(put.weinig?', de laatste meting':'')+(put.fout?'. Nieuwe metingen ophalen is niet gelukt.':'');
   for(const [e,v] of grond)if(e.slice(5,7)===mnd&&e.slice(0,4)<d.slice(0,4))(jr[e.slice(0,4)]??=[]).push(v);
-  const g=Object.values(jr).map((a)=>som(a)/a.length),cm=Math.round((p-som(g)/g.length)*100);
+  const g=Object.values(jr).map((a)=>som(a)/a.length),cm=Math.round((p-(put.weinig?seizoen(grond)(d):som(g)/g.length))*100);
   const b=document.createElement('b');b.textContent=cm?`${Math.abs(cm)} cm ${cm<0?'lager':'hoger'}`:'even hoog';
-  $('gwzin').replaceChildren('Het grondwater staat ',b,cm?' dan':' als',` gemiddeld in ${MND[+mnd-1]} sinds 2006.`);
-  $('kiesgrond').value=gj;
-  const van=`${+d.slice(0,4)-gj}${d.slice(4)}`,a=grond.filter((x)=>x[0]>=van).map(([e,v])=>({t:Date.parse(e),v:MAAIVELD-v,tip:[nf(MAAIVELD-v,2)+' m onder de grond',dl(e)]}));
-  lijn($('grond'),a,`Grondwaterstand in meter onder de grond, ${a[0].tip[1]} tot en met ${dl(d)}`,{omlaag:true});
+  $('gwzin').replaceChildren(put.weinig?'Het grondwater stond toen ':'Het grondwater staat ',b,cm?' dan':' als',put.weinig?' normaal in die tijd van het jaar.':` gemiddeld in ${MND[+mnd-1]} sinds 2006.`);
+  kies($('kiesgrond'),put.jaren,put.jaar,(w)=>{put.jaar=w;tekenGrond()});
+  const van=`${+d.slice(0,4)-put.jaar}${d.slice(4)}`,a=grond.filter((x)=>x[0]>=van).map(([e,v])=>({t:Date.parse(e),v:MV-v,tip:[nf(MV-v,2)+' m onder de grond',dl(e)]}));
+  lijn($('grond'),a,`Grondwaterstand in ${put.naam} in meter onder de grond, ${a[0].tip[1]} tot en met ${dl(d)}`,{omlaag:true});
   if(window.tekenVerband)window.tekenVerband();
 }
+for(const k of document.querySelectorAll('#putkeuze button'))k.onclick=()=>{put=PUTTEN[k.value];try{localStorage.setItem('neerslag-put',k.value)}catch(e){/* opslag vol */}tekenGrond()};
 // a: {t, v, tip:[waarde, wanneer]}; opties: omlaag (as omgekeerd), drempels [[waarde, naam]], uren (tijdas in uren), dagen (tijdas per week)
 function lijn(vak,a,label,o={}){
   const W=vak.clientWidth||320,H=230,T=12,B=24,L=42,R=8,iw=W-L-R,ih=H-T-B;
@@ -213,7 +232,7 @@ function lijn(vak,a,label,o={}){
   else{const per=jaren>8?5:1;for(let j=D0.getUTCFullYear()+1;j<=new Date(t1).getUTCFullYear();j++)if(j%per===0&&x(Date.UTC(j,0,1))<W-16)el(s,'text',{x:x(Date.UTC(j,0,1)),y:H-6,'text-anchor':'middle'},j)}
   el(s,'path',{d:a.map((r,i)=>`${i?'L':'M'}${x(r.t).toFixed(1)},${y(r.v).toFixed(1)}`).join(''),style:'fill:none;stroke:var(--s1);stroke-width:2;stroke-linejoin:round'});
   const stip=(r)=>el(s,'circle',{cx:x(r.t),cy:y(r.v),r:4,style:'fill:var(--s1);stroke:var(--card);stroke-width:2'});
-  if(a.length<30)a.forEach(stip);else stip(a[a.length-1]);
+  if(a.length<50)a.forEach(stip);else stip(a[a.length-1]);
   const kr=el(s,'line',{y1:T,y2:T+ih,style:'stroke:var(--mut);visibility:hidden'}),pt=el(s,'circle',{r:5,style:'fill:var(--s1);stroke:var(--card);stroke-width:2;visibility:hidden'});
   const tip=document.createElement('div');tip.className='tip';tip.hidden=true;
   const toon=(e)=>{const px=e.clientX-s.getBoundingClientRect().left,r=a.reduce((p,q)=>Math.abs(x(q.t)-px)<Math.abs(x(p.t)-px)?q:p),X=x(r.t);
@@ -253,7 +272,6 @@ function tekenBeek(){
   if(a.length>1)lijn($('beek'),a,`Waterpeil van de Melsterbeek in Rummen, ${a[0].tip[1]} tot en met ${a[a.length-1].tip[1]}`,{uren:!jaar,drempels:[[WAAK,'waakdrempel'],[ALARM,'alarmdrempel']]});
 }
 $('kiesbeek').onchange=()=>{bd=$('kiesbeek').value;tekenBeek()};
-$('kiesgrond').onchange=()=>{gj=$('kiesgrond').value;tekenGrond()};
 
 let bw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==bw){bw=innerWidth;teken();tekenGrond();tekenBeek();window.tekenExtra()}});
 teken();tekenGrond();tekenBeek();ververs();

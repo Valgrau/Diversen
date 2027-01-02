@@ -15,10 +15,11 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 scripts/neerslag_grondwater.py
       - name: Bewaren als er iets nieuw is
+        if: ${{ !cancelled() }} # ook als één van de twee putten niet lukte
         run: |
-          git diff --quiet -- neerslag/grondwater.json && exit 0
+          git diff --quiet -- neerslag/grondwater.json neerslag/grondwater-binderveld.json && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Grondwatermetingen bijgewerkt" -- neerslag/grondwater.json
+          git commit -m "Grondwatermetingen bijgewerkt" -- neerslag/grondwater.json neerslag/grondwater-binderveld.json
           git pull --rebase
           git push
