@@ -60,6 +60,7 @@ a{color:inherit}
 main{padding:calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
 @media(min-width:700px){main{max-width:820px;padding-left:calc(24px + env(safe-area-inset-left));padding-right:calc(24px + env(safe-area-inset-right))}.tiles{grid-template-columns:repeat(4,1fr)}}
 @media(min-width:1000px){main{max-width:1280px}.in{grid-template-columns:1fr 1fr;align-items:start}.in>:not(.card),.in>.breed{grid-column:1/-1}}
+.keuze{display:flex;gap:8px;flex-wrap:wrap}.keuze button{flex:1 1 150px}.keuze button[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 </style>
 </head>
 <body>
@@ -109,18 +110,19 @@ main{padding:calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-ins
   <p class="mut">Melsterbeek: meetpunt Lutzestraat in Rummen (L09_15K), om het kwartier gemeten, cijfers van Waterinfo. m TAW is de hoogte boven het Belgische nulpunt, niet de diepte van het water. De waakdrempel (27,00 m) en alarmdrempel (27,50 m) zijn die van Waterinfo. Deze app stuurt geen waarschuwingen.</p>
   </div></details>
   <details class="deel" data-deel="vertraging"><summary><h2>Vertraging regen en beek</h2><span class="kort" id="kortvertraging"></span></summary><div class="in">
+  <div class="keuze" id="vtkeuze" role="group" aria-label="Periode voor de vertraging"><button type="button" value="alle">Sinds 2016</button><button type="button" value="14">Laatste 14 dagen</button></div>
   <section class="card"><div class="head"><h3>Van regen tot hoogste peil</h3></div>
     <div><span class="num">± <span id="vt">—</span> <small>uur</small></span><div class="mut">van de hevigste regen in Runkelen tot het hoogste peil van de Melsterbeek in Rummen</div></div>
     <p id="vtzin"></p>
-    <div class="plot" id="vthoe"></div>
-    <div class="key"><span>Aantal buien per vertraging, in uren</span></div>
     <p class="mut" id="vtbron" role="status"></p>
-    <details><summary>Toon als tabel</summary><div class="tab"></div></details></section>
-  <section class="card"><div class="head"><h3>Bui per bui</h3><select id="kiesbui" aria-label="Bui voor de grafiek"></select></div>
+    <div id="vthoeblok"><div class="plot" id="vthoe"></div>
+    <div class="key"><span id="vthoekey"></span></div>
+    <details><summary>Toon als tabel</summary><div class="tab"></div></details></div></section>
+  <section class="card" id="buikaart"><div class="head"><h3>Bui per bui</h3><select id="kiesbui" aria-label="Bui voor de grafiek"></select></div>
     <p id="buizin"></p>
     <div class="plot" id="bui"></div>
     <details><summary>Toon als tabel</summary><div class="tab"></div></details></section>
-  <p class="mut">Tellen mee: buien van minstens 5 mm in hoogstens 12 uur, met 6 droge uren ervoor en erna, waarbij de beek minstens 10 cm stijgt. Lange regenperiodes vallen weg, omdat de oorzaak van de top dan niet duidelijk is. De regen wordt op één plaats gemeten, terwijl de beek water krijgt uit een groter gebied. De vertraging kan dus per bui verschillen. Een nieuwe bui verschijnt ongeveer een dag nadat de regen stopt. Cijfers van Waterinfo.</p>
+  <p class="mut">Sinds 2016 tellen mee: buien van minstens 5 mm in hoogstens 12 uur, met 6 droge uren ervoor en erna, waarbij de beek minstens 10 cm stijgt. Lange regenperiodes vallen weg, omdat de oorzaak van de top dan niet duidelijk is. De regen wordt op één plaats gemeten, terwijl de beek water krijgt uit een groter gebied. De vertraging kan dus per bui verschillen. Een nieuwe bui verschijnt ongeveer een dag nadat de regen stopt. Bij de laatste 14 dagen telt elke stijging van minstens 3 cm mee, ook na lichte of lange regen, zodra het peil weer zakt. De app neemt dan de hevigste regen in de 12 uur voor de top. Cijfers van Waterinfo.</p>
   </div></details>
   <details class="deel" data-deel="weer"><summary><h2>Weersvoorspelling Binderveld</h2><span class="kort" id="kortweer"></span></summary><div class="in">
   <section class="card breed"><div class="head"><h3>Regen, temperatuur en wind</h3></div><div class="mut" id="wtijd" role="status"></div>

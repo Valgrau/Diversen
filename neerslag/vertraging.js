@@ -22,6 +22,21 @@ function zoekBuien(regen,peil){
   return uit;
 }
 const deelwaarde=(a,p)=>{const s=[...a].sort((x,y)=>x-y),i=(s.length-1)*p,f=Math.floor(i);return s[f]+((s[f+1]??s[f])-s[f])*(i-f)};
+// Voor een korte periode: elke stijging van minstens 3 cm, met de hevigste regen (minstens 0,5 mm in een uur) in de 12 uur voor de top.
+// Een top telt pas als het peil daarna weer 3 cm gezakt is.
+function zoekStijgingen(regen,peil){
+  const uit=[];let op=false,dal=null,top=null,vorig=0;
+  for(const t of [...peil.keys()].sort((a,b)=>a-b)){const v=peil.get(t);
+    if(!op){if(!dal||v<=dal[1])dal=[t,v];else if(v-dal[1]>=.03){op=true;top=[t,v]}continue}
+    if(v>top[1])top=[t,v];
+    if(top[1]-v<.03)continue;
+    let b=null,s=null,mm=0;
+    for(let u=Math.max(Math.ceil((top[0]-12*UUR)/UUR)*UUR,vorig);u+UUR/2<top[0];u+=UUR){const x=regen.get(u)||0;mm+=x;if(x>=.2&&s===null)s=u;if(x>=.5&&(!b||x>b[1]))b=[u,x]}
+    if(b){const hoofd=b[0]+UUR/2;vorig=b[0]+UUR;uit.push({s,mm:Math.round(mm*10)/10,hoofd,top:top[0],cm:Math.round((top[1]-dal[1])*100),na:(top[0]-hoofd)/UUR})}
+    op=false;dal=[t,v];
+  }
+  return uit;
+}
 // Regen per uur en peil per halfuur rond een bui, voor de grafiek. Begint 2 uur voor de regen en loopt tot 6 uur na de top.
 function reeksBui(b,regen,peil){
   const van=b.s-2*UUR,tot=Math.max(b.top+6*UUR,b.hoofd+12*UUR),r=[],p=[];
@@ -33,19 +48,21 @@ function reeksBui(b,regen,peil){
 if(typeof document!=='undefined'){
 const AANTAL=10; // zoveel buien zijn apart te bekijken
 // meegeleverde buien: [begin in uren sinds 1970, mm, hevigste uur, top, stijging in cm, begin van de stijging], tijden in uren na het begin
-let vb={tot:VERTR.tot,e:VERTR.e.map(([s,mm,h,t,cm,st])=>({s:s*UUR,mm,hoofd:(s+h)*UUR,top:(s+t)*UUR,cm,start:st,na:t-h})),reeks:VERTR.reeks},vfout=false,vkies=null;
+let vb={tot:VERTR.tot,e:VERTR.e.map(([s,mm,h,t,cm,st])=>({s:s*UUR,mm,hoofd:(s+h)*UUR,top:(s+t)*UUR,cm,start:st,na:t-h})),reeks:VERTR.reeks,kort:null},vfout=false,vkies=null,vper='alle';
+try{if(localStorage.getItem('neerslag-vtperiode')==='14')vper='14'}catch(e){/* geen opslag */}
 const meng=(oud,nieuw)=>[...new Map([...oud,...nieuw].map((x)=>[x.s,x]))].map((x)=>x[1]).sort((a,b)=>a.s-b.s);
 try{const c=JSON.parse(localStorage.getItem('neerslag-vertraging')||'null');
-  if(c&&c.tot>vb.tot)vb={tot:c.tot,e:meng(vb.e,c.e),reeks:meng(vb.reeks,c.reeks).slice(-AANTAL)}}catch(e){/* cache onleesbaar: meegeleverde buien volstaan */}
-// Alleen de dagen sinds de vorige keer ophalen, met 4 dagen overlap voor buien die toen nog bezig waren
+  if(c&&c.tot>vb.tot)vb={tot:c.tot,e:meng(vb.e,c.e),reeks:meng(vb.reeks,c.reeks).slice(-AANTAL),kort:c.kort||null}}catch(e){/* cache onleesbaar: meegeleverde buien volstaan */}
+// De laatste 16 dagen ophalen, of meer als het langer geleden is: met 4 dagen overlap voor buien die toen nog bezig waren
 window.haalVertraging=async()=>{
   try{
-    const van=iso(vb.tot-4*DAG),m=(a)=>new Map(a.filter(([,v])=>v!==null&&isFinite(v)).map(([t,v])=>[Date.parse(t),v]));
+    const van=iso(Math.min(vb.tot-4*DAG,Date.now()-16*DAG)),m=(a)=>new Map(a.filter(([,v])=>v!==null&&isFinite(v)).map(([t,v])=>[Date.parse(t),v]));
     const [r,p]=(await Promise.all([haal(`&ts_id=${TS_UUR}&from=${van}`),haal(`&ts_id=${TS_BEEK}&from=${van}`)])).map(m);
     if(!r.size||!p.size)throw new Error('geen metingen');
     // een bui die al bezig was aan het begin van de opgehaalde periode is niet volledig
     const grens=Math.min(...r.keys())+12*UUR,n=zoekBuien(r,p).filter((b)=>b.s>=grens),oud=(x)=>x.s<grens;
-    vb={tot:Math.max(vb.tot,Math.min(Math.max(...r.keys()),Math.max(...p.keys()))),e:[...vb.e.filter(oud),...n],reeks:[...vb.reeks.filter(oud),...n.map((b)=>reeksBui(b,r,p))].slice(-AANTAL)};
+    vb={tot:Math.max(vb.tot,Math.min(Math.max(...r.keys()),Math.max(...p.keys()))),e:[...vb.e.filter(oud),...n],reeks:[...vb.reeks.filter(oud),...n.map((b)=>reeksBui(b,r,p))].slice(-AANTAL),
+      kort:zoekStijgingen(r,p).filter((b)=>b.top>=Date.now()-14*DAG).map((b)=>reeksBui(b,r,p))};
     vfout=false;
     try{localStorage.setItem('neerslag-vertraging',JSON.stringify({...vb,e:vb.e.filter((x)=>x.s>=VERTR.tot-5*DAG)}))}catch(e){/* opslag vol: volgende keer opnieuw ophalen */}
   }catch(e){console.log('vertraging mislukt: '+e.message);vfout=true}
@@ -54,21 +71,36 @@ window.haalVertraging=async()=>{
 const duur=(v)=>{const h=Math.round(v*2)/2;return nf(h,h%1?1:0)};
 const precies=(v)=>{const m=Math.round(v*60),u=Math.floor(m/60);return `${u} uur${m%60?` ${m%60} min`:''}`};
 window.tekenVertraging=()=>{
-  const na=vb.e.map((x)=>x.na),b=(t)=>{const e=document.createElement('b');e.textContent=t;return e},mid=duur(deelwaarde(na,.5));
-  $('vt').textContent=mid;$('kortvertraging').textContent=`ongeveer ${mid} uur`;
-  $('vtzin').replaceChildren('Bij de helft van de buien duurt het ',b(`${duur(deelwaarde(na,.25))} tot ${duur(deelwaarde(na,.75))} uur`),`. Het water begint meestal al ongeveer ${duur(deelwaarde(vb.e.map((x)=>x.start),.5))} uur na de eerste regen duidelijk te stijgen.`);
-  $('vtbron').textContent=`Berekend uit ${na.length} buien sinds 2016`+(vfout?'. Nieuwe metingen ophalen is niet gelukt.':'');
+  const b=(t)=>{const e=document.createElement('b');e.textContent=t;return e},alle=vb.e.map((x)=>x.na),kort14=vper==='14';
+  const mid=duur(deelwaarde(alle,.5)),rec=(vb.kort||[]).filter((x)=>x.top>=Date.now()-14*DAG),na=kort14?rec.map((x)=>x.na):alle,n=na.length;
+  $('kortvertraging').textContent=`ongeveer ${mid} uur`;
+  for(const k of document.querySelectorAll('#vtkeuze button'))k.setAttribute('aria-pressed',k.value===vper);
+  $('vt').textContent=n?duur(deelwaarde(na,.5)):'—';
+  const mis=vfout?'. Nieuwe metingen ophalen is niet gelukt.':'';
+  if(!kort14){
+    $('vtzin').replaceChildren('Bij de helft van de buien duurt het ',b(`${duur(deelwaarde(na,.25))} tot ${duur(deelwaarde(na,.75))} uur`),`. Het water begint meestal al ongeveer ${duur(deelwaarde(vb.e.map((x)=>x.start),.5))} uur na de eerste regen duidelijk te stijgen.`);
+    $('vtbron').textContent=`Berekend uit ${n} buien sinds 2016`+mis;
+  }else{
+    const lo=n&&duur(Math.min(...na)),hi=n&&duur(Math.max(...na));
+    $('vtzin').replaceChildren(...(n?['De beek steeg ',b(`${n} keer`),` door regen. Het hoogste peil kwam ${lo===hi?lo:`${lo} tot ${hi}`} uur na de hevigste regen. Over alle buien sinds 2016 is dat ongeveer ${mid} uur.`]
+      :[vb.kort?'De beek is de laatste 14 dagen niet duidelijk gestegen door regen.':vfout?'Tik op Vernieuwen als je verbinding hebt.':'De metingen worden opgehaald.']));
+    $('vtbron').textContent=(n?`Berekend uit ${n} ${n===1?'stijging':'stijgingen'} in de laatste 14 dagen`:'Laatste 14 dagen')+mis;
+  }
+  $('vthoeblok').hidden=!n;$('buikaart').hidden=!n;
+  if(!n)return;
+  const wat=kort14?['stijging','stijgingen']:['bui','buien'];$('vthoekey').textContent=`Aantal ${wat[1]} per vertraging, in uren`;
   const vak=Array.from({length:10},(_,i)=>na.filter((v)=>{const k=Math.max(1,Math.round(v));return i===9?k>=10:k===i+1}).length);
-  balken($('vthoe'),vak.map((n,i)=>({v:n,lab:i===9?'10+':`${i+1}`,tip:[`${n} ${n===1?'bui':'buien'}`,i===9?'10 uur of langer':`ongeveer ${i+1} uur`]})),'Aantal buien per vertraging in uren',true,5);
-  const a=[...vb.reeks].reverse(),s=$('kiesbui');
-  if(!a.some((x)=>x.s===vkies))vkies=null; // niets gekozen: altijd de nieuwste bui
-  s.replaceChildren(...a.map((x)=>new Option(`${dl(brusselsDag2(x.s))}, ${nf(x.mm)} mm`,x.s)));s.value=vkies??a[0].s;
+  balken($('vthoe'),vak.map((m,i)=>({v:m,lab:i===9?'10+':`${i+1}`,tip:[`${m} ${m===1?wat[0]:wat[1]}`,i===9?'10 uur of langer':`ongeveer ${i+1} uur`]})),`Aantal ${wat[1]} per vertraging in uren`,true,kort14?4:5);
+  const a=[...(kort14?rec:vb.reeks)].reverse(),s=$('kiesbui');
+  if(!a.some((x)=>x.top===vkies))vkies=null; // niets gekozen: altijd de nieuwste
+  s.replaceChildren(...a.map((x)=>new Option(kort14?`${dl(brusselsDag2(x.top),false)} om ${klok(x.top)}, ${x.cm} cm`:`${dl(brusselsDag2(x.s))}, ${nf(x.mm)} mm`,x.top)));s.value=vkies??a[0].top;
   s.onchange=()=>{vkies=+s.value;toon()};
-  const toon=()=>{const x=a.find((y)=>y.s===+s.value),dag=brusselsDag2(x.hoofd)===brusselsDag2(x.top)?'':' de volgende dag';
+  const toon=()=>{const x=a.find((y)=>y.top===+s.value),dag=brusselsDag2(x.hoofd)===brusselsDag2(x.top)?'':' de volgende dag';
     $('buizin').replaceChildren(`De hevigste regen viel rond ${klok(x.hoofd)}. Het hoogste peil kwam${dag} om ${klok(x.top)}, `,b(`${precies(x.na)} later`),`. De beek steeg ${x.cm} cm.`);
     buiGrafiek($('bui'),x)};
   toon();
 };
+for(const k of document.querySelectorAll('#vtkeuze button'))k.onclick=()=>{vper=k.value;try{localStorage.setItem('neerslag-vtperiode',vper)}catch(e){/* opslag vol */}tekenVertraging()};
 const brusselsDag2=(ms)=>new Date(ms).toLocaleDateString('sv-SE',{timeZone:'Europe/Brussels'});
 // Regen boven, peil eronder, met dezelfde tijdas
 function buiGrafiek(vak,b){
