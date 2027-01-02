@@ -142,6 +142,7 @@ function teken(){
     balken($('maanden'),a.map((x)=>({v:x.mm,gem:x.gem,zacht:!x.vol,lab:kort(+x.m.slice(5)),tip:[x.mm===null?'geen meting':nf(x.mm)+' mm',ml(x.m),...(x.gem===null?[]:[`gemiddeld ${nf(x.gem)} mm`]),...(x.vol?[]:[`${x.n} van ${x.dagen} dagen gemeten`])]})),`Neerslag per maand, ${ml(a[0].m)} tot en met ${ml(a[a.length-1].m)}`,true,5)};
   gDag();gMaand();
   tekenUren();
+  if(window.tekenVerband)window.tekenVerband();
 }
 // Vandaag (zelfde meetdag als het cijfer bovenaan) of de laatste 12, 24 of 48 uur, tot en met het laatste gemeten uur. Ontbrekende uren blijven zichtbaar als "geen meting".
 let ku='48';
@@ -195,6 +196,7 @@ function tekenGrond(){
   $('kiesgrond').value=gj;
   const van=`${+d.slice(0,4)-gj}${d.slice(4)}`,a=grond.filter((x)=>x[0]>=van).map(([e,v])=>({t:Date.parse(e),v:MAAIVELD-v,tip:[nf(MAAIVELD-v,2)+' m onder de grond',dl(e)]}));
   lijn($('grond'),a,`Grondwaterstand in meter onder de grond, ${a[0].tip[1]} tot en met ${dl(d)}`,{omlaag:true});
+  if(window.tekenVerband)window.tekenVerband();
 }
 // a: {t, v, tip:[waarde, wanneer]}; opties: omlaag (as omgekeerd), drempels [[waarde, naam]], uren (tijdas in uren), dagen (tijdas per week)
 function lijn(vak,a,label,o={}){

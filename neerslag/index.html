@@ -61,7 +61,7 @@ main{padding:calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-ins
 @media(min-width:700px){main{max-width:820px;padding-left:calc(24px + env(safe-area-inset-left));padding-right:calc(24px + env(safe-area-inset-right))}.tiles{grid-template-columns:repeat(4,1fr)}}
 @media(min-width:1000px){main{max-width:1280px}.in{grid-template-columns:1fr 1fr;align-items:start}.in>:not(.card),.in>.breed{grid-column:1/-1}}
 .keuze{display:flex;gap:8px;flex-wrap:wrap}.keuze button{flex:1 1 150px}.keuze button[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-.key .l1,.key .l2{height:3px;width:16px}.key .l2{background:var(--s2)}#curvekaart th{text-align:right;font-weight:400;font-size:13px;color:var(--mut)}#curvekaart th:first-child{text-align:left}
+.key .l1,.key .l2{height:3px;width:16px}.key .l2{background:var(--s2)}.key .st{height:2px;width:20px;border-radius:0;background:repeating-linear-gradient(90deg,var(--mut) 0 4px,transparent 4px 8px)}.key .pt{width:9px;height:9px;border-radius:50%;opacity:.6}.key .nu{background:var(--s2);opacity:1}#curvekaart th,.vb th{text-align:right;font-weight:400;font-size:13px;color:var(--mut)}#curvekaart th:first-child,.vb th:first-child{text-align:left}
 </style>
 </head>
 <body>
@@ -99,6 +99,22 @@ main{padding:calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-ins
     <div class="plot" id="grond"></div>
     <div class="key"><span>Hoger in de grafiek is een hogere grondwaterstand</span></div>
     <details><summary>Toon als tabel</summary><div class="tab"></div></details></section>
+  <section class="card breed vb"><div class="head"><h3>Regen en grondwater samen</h3><div class="head"><select id="kiesvbregen" aria-label="Aantal maanden voor het voortschrijdend gemiddelde van de regen"><option value="3">Regen over 3 maanden</option><option value="6">Regen over 6 maanden</option><option value="9">Regen over 9 maanden</option><option value="12">Regen over 12 maanden</option></select><select id="kiesvbjaar" aria-label="Periode voor de grafiek van regen en grondwater"><option value="2">Laatste 2 jaar</option><option value="5">Laatste 5 jaar</option><option value="99">Sinds 2008</option></select></div></div>
+    <p id="vbzin"></p>
+    <div class="plot" id="vbsamen"></div>
+    <div class="key"><span><i class="l1"></i>Regen in Runkelen</span><span><i class="l2"></i>Grondwater in Metsteren</span><span><i class="st"></i>gemiddelde van alle jaren</span></div>
+    <details><summary>Toon als tabel</summary><div class="tab"></div></details></section>
+  <section class="card vb"><div class="head"><h3>Meer regen, hoger grondwater</h3></div>
+    <p id="vbpuntzin"></p>
+    <div class="plot" id="vbwolk"></div>
+    <div class="key"><span><i class="pt"></i>een meting</span><span><i class="pt nu"></i>laatste meting</span><span><i class="ln"></i>gemiddeld verband</span></div>
+    <details><summary>Toon als tabel</summary><div class="tab"></div></details></section>
+  <section class="card vb"><div class="head"><h3>Hoeveel maanden regen tellen?</h3></div>
+    <p id="vbperzin"></p>
+    <div class="plot" id="vbper"></div>
+    <div class="key"><span>Onderaan: aantal maanden regen. Hoogte: % van de verschillen in grondwater dat de regen verklaart</span></div>
+    <details><summary>Toon als tabel</summary><div class="tab"></div></details></section>
+  <p class="mut">Regen en grondwater: normaal is het gemiddelde in dezelfde tijd van het jaar, in de andere jaren. Zo telt niet mee dat het grondwater elke winter stijgt, ook zonder extra regen, omdat er dan minder water verdampt. De regen komt van de regenmeter in Runkelen. Van oktober 2010 tot september 2011 ontbreken daar veel metingen, dus is er toen en in de maanden erna geen regenlijn. Het verband bewijst niet dat regen de enige oorzaak is: ook verdamping en het oppompen van water spelen mee.</p>
   <p class="mut">Grondwater: put 7-0541b van de VMM, 25 m diep, langs de Nonnemielenseweg. Cijfers van <a href="https://www.dov.vlaanderen.be/data/filter/2006-007262">Databank Ondergrond Vlaanderen</a>. De put wordt ongeveer één keer per maand met de hand gemeten. De diepte is gerekend vanaf het maaiveld (40,53 m TAW). DOV telt vanaf de bovenkant van de buis en komt daardoor 16 cm lager uit.</p>
   </div></details>
   <details class="deel" data-deel="melsterbeek"><summary><h2>Melsterbeek</h2><span class="kort" id="kortbeek"></span></summary><div class="in">
@@ -162,5 +178,6 @@ main{padding:calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-ins
 <script src="vertraging-data.js"></script>
 <script src="vertraging.js"></script>
 <script src="extra.js"></script>
+<script src="verband.js"></script>
 </body>
 </html>
