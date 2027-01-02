@@ -48,11 +48,11 @@ function reeksBui(b,regen,peil){
 if(typeof document!=='undefined'){
 const AANTAL=10; // zoveel buien zijn apart te bekijken
 // meegeleverde buien: [begin in uren sinds 1970, mm, hevigste uur, top, stijging in cm, begin van de stijging], tijden in uren na het begin
-let vb={tot:VERTR.tot,e:VERTR.e.map(([s,mm,h,t,cm,st])=>({s:s*UUR,mm,hoofd:(s+h)*UUR,top:(s+t)*UUR,cm,start:st,na:t-h})),reeks:VERTR.reeks,kort:null},vfout=false,vkies=null,vper='alle';
+let vb={tot:VERTR.tot,e:VERTR.e.map(([s,mm,h,t,cm,st])=>({s:s*UUR,mm,hoofd:(s+h)*UUR,top:(s+t)*UUR,cm,start:st,na:t-h})),reeks:VERTR.reeks,kort:null,lijn:null},vfout=false,vkies=null,vper='alle';
 try{if(localStorage.getItem('neerslag-vtperiode')==='14')vper='14'}catch(e){/* geen opslag */}
 const meng=(oud,nieuw)=>[...new Map([...oud,...nieuw].map((x)=>[x.s,x]))].map((x)=>x[1]).sort((a,b)=>a.s-b.s);
 try{const c=JSON.parse(localStorage.getItem('neerslag-vertraging')||'null');
-  if(c&&c.tot>vb.tot)vb={tot:c.tot,e:meng(vb.e,c.e),reeks:meng(vb.reeks,c.reeks).slice(-AANTAL),kort:c.kort||null}}catch(e){/* cache onleesbaar: meegeleverde buien volstaan */}
+  if(c&&c.tot>vb.tot)vb={tot:c.tot,e:meng(vb.e,c.e),reeks:meng(vb.reeks,c.reeks).slice(-AANTAL),kort:c.kort||null,lijn:c.lijn||null}}catch(e){/* cache onleesbaar: meegeleverde buien volstaan */}
 // De laatste 16 dagen ophalen, of meer als het langer geleden is: met 4 dagen overlap voor buien die toen nog bezig waren
 window.haalVertraging=async()=>{
   try{
@@ -62,12 +62,18 @@ window.haalVertraging=async()=>{
     // een bui die al bezig was aan het begin van de opgehaalde periode is niet volledig
     const grens=Math.min(...r.keys())+12*UUR,n=zoekBuien(r,p).filter((b)=>b.s>=grens),oud=(x)=>x.s<grens;
     vb={tot:Math.max(vb.tot,Math.min(Math.max(...r.keys()),Math.max(...p.keys()))),e:[...vb.e.filter(oud),...n],reeks:[...vb.reeks.filter(oud),...n.map((b)=>reeksBui(b,r,p))].slice(-AANTAL),
-      kort:zoekStijgingen(r,p).filter((b)=>b.top>=Date.now()-14*DAG).map((b)=>reeksBui(b,r,p))};
+      kort:zoekStijgingen(r,p).filter((b)=>b.top>=Date.now()-14*DAG).map((b)=>reeksBui(b,r,p)),lijn:tweeReeksen(r,p)};
     vfout=false;
     try{localStorage.setItem('neerslag-vertraging',JSON.stringify({...vb,e:vb.e.filter((x)=>x.s>=VERTR.tot-5*DAG)}))}catch(e){/* opslag vol: volgende keer opnieuw ophalen */}
   }catch(e){console.log('vertraging mislukt: '+e.message);vfout=true}
   tekenVertraging();
 };
+// Regen en peil per uur, vanaf middernacht (wintertijd) 14 dagen geleden
+function tweeReeksen(r,p){
+  const van=Date.parse(wdag(iso2(Date.now())))-UUR-14*DAG,a=[],b=[];
+  for(let t=van;t<=Date.now();t+=UUR){a.push(r.get(t)??null);b.push(p.get(t)??null)}
+  return {van,r:a,p:b};
+}
 const duur=(v)=>{const h=Math.round(v*2)/2;return nf(h,h%1?1:0)};
 const precies=(v)=>{const m=Math.round(v*60),u=Math.floor(m/60);return `${u} uur${m%60?` ${m%60} min`:''}`};
 window.tekenVertraging=()=>{
@@ -86,6 +92,7 @@ window.tekenVertraging=()=>{
       :[vb.kort?'De beek is de laatste 14 dagen niet duidelijk gestegen door regen.':vfout?'Tik op Vernieuwen als je verbinding hebt.':'De metingen worden opgehaald.']));
     $('vtbron').textContent=(n?`Berekend uit ${n} ${n===1?'stijging':'stijgingen'} in de laatste 14 dagen`:'Laatste 14 dagen')+mis;
   }
+  tekenCurves(kort14);
   $('vthoeblok').hidden=!n;$('buikaart').hidden=!n;
   if(!n)return;
   const wat=kort14?['stijging','stijgingen']:['bui','buien'];$('vthoekey').textContent=`Aantal ${wat[1]} per vertraging, in uren`;
@@ -100,6 +107,44 @@ window.tekenVertraging=()=>{
     buiGrafiek($('bui'),x)};
   toon();
 };
+// Regen en beek als percentage van het begin van de 14 dagen.
+// Regen per uur is meestal 0 en kan dus niet op 100 % beginnen. Daarom telt de regenlijn op: 100 % is de regen van de 30 dagen ervoor, in een droge periode 60 of 90 dagen.
+// Het peil in m TAW zou amper bewegen. De beeklijn gebruikt daarom de waterhoogte boven de bodem, die Waterinfo op 26,00 m TAW legt.
+const BODEM=26;
+function tekenCurves(aan){
+  const c=vb.lijn,i0=c?c.p.findIndex((v)=>v!==null&&v-BODEM>=.03):-1,ok=aan&&c&&i0>=0&&i0<48&&c.van>Date.now()-17*DAG;
+  let nd=0,basis=0;
+  if(ok)for(nd of [30,60,90]){basis=0;for(let i=1;i<=nd;i++)basis+=dagen.get(iso(c.van+UUR-i*DAG))||0;if(basis>=15)break}
+  $('curvekaart').hidden=!ok||basis<=0;if($('curvekaart').hidden)return;
+  const h0=c.p[i0]-BODEM,laatste=c.r.reduce((m,v,i)=>v!==null?i:m,0);let mm=0;
+  // een uurcijfer telt pas mee op het einde van dat uur
+  const a=c.p.map((v,i)=>{if(i)mm+=c.r[i-1]||0;return {t:c.van+i*UUR,mm,regen:i<=laatste+1?100+mm/basis*100:null,beek:v===null?null:(v-BODEM)/h0*100,cm:v===null?null:(v-BODEM)*100}});
+  const b=(t)=>{const e=document.createElement('b');e.textContent=t;return e},pc=(v)=>`${nf(v,0)} %`,wr=a.filter((x)=>x.regen!==null).pop(),wb=a.filter((x)=>x.beek!==null),eb=wb[wb.length-1],tb=wb.reduce((p,x)=>x.beek>p.beek?x:p),dag=(t)=>`${dl(brusselsDag2(t),false)} om ${klok(t)}`;
+  $('curvezin').replaceChildren('De regen staat nu op ',b(pc(wr.regen)),`: er viel ${nf(wr.mm)} mm bij. De beek stond op ${dag(eb.t)} op `,b(pc(eb.beek)),tb===eb?', haar hoogste punt tot dan.':`. Haar hoogste punt was ${pc(tb.beek)}, op ${dag(tb.t)}.`);
+  $('curveuitleg').textContent=`Regen: 100 % is de ${nf(basis)} mm die viel in de ${nd} dagen voor ${dl(brusselsDag2(c.van),false)}. Elke bui komt erbij, dus de lijn stijgt als het regent en blijft vlak als het droog is. Beek: 100 % is het water dat toen ${nf(h0*100,0)} cm boven de bodem stond (26,00 m TAW volgens Waterinfo).`;
+  curveGrafiek($('curves'),a,pc);
+}
+function curveGrafiek(vak,a,pc){
+  const W=vak.clientWidth||320,H=270,T=12,B=24,L=48,R=10,iw=W-L-R,ih=H-T-B,N=a.length-1,x=(i)=>L+i/N*iw;
+  const w=a.flatMap((r)=>[r.regen,r.beek]).filter((v)=>v!==null),lo=Math.min(100,...w),hi=Math.max(110,...w),st=[10,20,25,50,100,200,250,500,1000,2000,5000].find((q)=>(hi-lo)/q<=5)||10000,y0=Math.floor(lo/st)*st,y1=Math.ceil(hi/st)*st,y=(v)=>T+(y1-v)/(y1-y0)*ih;
+  const s=document.createElementNS(NS,'svg');s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.setAttribute('height',H);s.setAttribute('role','img');s.setAttribute('aria-label','Regen en waterhoogte van de Melsterbeek in de laatste 14 dagen, in procent van het begin');
+  for(let v=y0;v<=y1;v+=st){el(s,'line',{x1:L,x2:W-R,y1:y(v),y2:y(v),style:'stroke:var(--line)'});el(s,'text',{x:L-6,y:y(v)+4,'text-anchor':'end'},pc(v))}
+  el(s,'line',{x1:L,x2:W-R,y1:y(100),y2:y(100),style:'stroke:var(--mut);stroke-dasharray:4 4'});
+  const om=iw<500?4:2;for(let i=0;i<=N;i+=24*om)if(x(i)<W-16)el(s,'text',{x:Math.max(L+4,x(i)),y:H-6,'text-anchor':'middle'},dl(brusselsDag2(a[i].t+UUR),false).replace(/ (...).*/,' $1'));
+  for(const [k,kl] of [['regen','--s1'],['beek','--s2']]){let d='',pen='M';a.forEach((r,i)=>{if(r[k]===null){pen='M';return}d+=`${pen}${x(i).toFixed(1)},${y(r[k]).toFixed(1)}`;pen='L'});el(s,'path',{d,style:`fill:none;stroke:var(${kl});stroke-width:2;stroke-linejoin:round`})}
+  const kr=el(s,'line',{y1:T,y2:T+ih,style:'stroke:var(--mut);visibility:hidden'}),pt=['--s1','--s2'].map((k)=>el(s,'circle',{r:5,style:`fill:var(${k});stroke:var(--card);stroke-width:2;visibility:hidden`}));
+  const tip=document.createElement('div');tip.className='tip';tip.hidden=true;
+  const regen=(r)=>r.regen===null?'geen meting':`${pc(r.regen)} (+${nf(r.mm)} mm)`,beek=(r)=>r.beek===null?'geen meting':`${pc(r.beek)} (${nf(r.cm,0)} cm)`,wan=(r)=>`${dl(brusselsDag2(r.t),false)}, ${klok(r.t)}`;
+  const toon=(e)=>{const i=Math.max(0,Math.min(N,Math.round((e.clientX-s.getBoundingClientRect().left-L)/iw*N))),r=a[i],X=x(i);
+    tip.replaceChildren(...[wan(r),'Regen '+regen(r),'Beek '+beek(r)].map((t)=>{const q=document.createElement('div');q.textContent=t;return q}));tip.hidden=false;
+    const tw=tip.offsetWidth;tip.style.left=Math.min(W-tw,Math.max(0,X+12+tw>W?X-12-tw:X+12))+'px';kr.setAttribute('x1',X);kr.setAttribute('x2',X);kr.style.visibility='visible';
+    [r.regen,r.beek].forEach((v,j)=>{if(v!==null){pt[j].setAttribute('cx',X);pt[j].setAttribute('cy',y(v))}pt[j].style.visibility=v===null?'hidden':'visible'})};
+  koppel(s,tip,toon,()=>{for(const q of [kr,...pt])q.style.visibility='hidden'},20);
+  vak.replaceChildren(s,tip);
+  const tb=document.createElement('table'),kop=tb.createTHead().insertRow();for(const t of ['Tijd','Regen','Beek']){const q=document.createElement('th');q.scope='col';q.textContent=t;kop.append(q)}
+  const lijf=tb.createTBody();for(let i=N;i>=0;i--)if(i===N||i%6===0){const tr=lijf.insertRow();for(const t of [wan(a[i]),regen(a[i]),beek(a[i])])tr.insertCell().textContent=t}
+  vak.parentElement.querySelector('.tab').replaceChildren(tb);
+}
 for(const k of document.querySelectorAll('#vtkeuze button'))k.onclick=()=>{vper=k.value;try{localStorage.setItem('neerslag-vtperiode',vper)}catch(e){/* opslag vol */}tekenVertraging()};
 const brusselsDag2=(ms)=>new Date(ms).toLocaleDateString('sv-SE',{timeZone:'Europe/Brussels'});
 // Regen boven, peil eronder, met dezelfde tijdas
